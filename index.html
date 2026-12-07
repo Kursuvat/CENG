@@ -91,6 +91,13 @@ table{border-collapse:collapse;margin-top:8px}td,th{padding:4px 10px;border-bott
 <script>
 // ---------- Ortak taş mantığı ----------
 const PREFIX = 'kurs-okey101-';
+// Farklı ağlardaki (okul Wi-Fi, mobil veri) oyuncular için STUN + TURN aktarma sunucuları
+const PEER_OPTS = { debug: 1, config: { iceServers: [
+  { urls: ['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302'] },
+  { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+  { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+  { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+]}};
 const COLORS = ['Kırmızı','Sarı','Mavi','Siyah'];
 function tileOf(id){ if(id>=104) return {c:-1,v:0,f:true}; return {c:Math.floor(id/26), v:(id%26)%13+1, f:false}; }
 function isJ(id,ok){ const t=tileOf(id); return !t.f && t.c===ok.c && t.v===ok.v; }
@@ -139,7 +146,8 @@ $('btnHost').onclick=()=>{
   myName=$('name').value.trim(); if(!myName) return menuErr('Önce adını yaz.');
   if(typeof Peer==='undefined') return menuErr('Bağlantı kütüphanesi yüklenemedi (internet?).');
   roomCode=randCode(); isHost=true;
-  peer=new Peer(PREFIX+roomCode);
+  peer=new Peer(PREFIX+roomCode,PEER_OPTS);
+  peer.on('disconnected',()=>{ try{peer.reconnect();}catch(e){} });
   peer.on('open',()=>{
     S={status:'lobby',players:[{pid:'host',name:myName,hand:[],opened:false,openType:null,discards:[],on:true}],
        scores:[0],log:[],dealer:0,round:0};
@@ -167,10 +175,13 @@ $('btnJoin').onclick=()=>{
   myName=$('name').value.trim(); if(!myName) return menuErr('Önce adını yaz.');
   roomCode=$('joinCode').value.trim().toUpperCase(); if(roomCode.length!==6) return menuErr('Kod 6 karakter olmalı.');
   if(typeof Peer==='undefined') return menuErr('Bağlantı kütüphanesi yüklenemedi (internet?).');
-  peer=new Peer();
+  peer=new Peer(PEER_OPTS);
+  menuErr('Odaya bağlanılıyor...');
   peer.on('open',()=>{
     hostConn=peer.connect(PREFIX+roomCode,{metadata:{name:myName},reliable:true});
-    hostConn.on('open',()=>startGameScreen());
+    const to=setTimeout(()=>{ if(!hostConn.open) menuErr('Bağlantı kurulamadı. Oda kurucunun sayfası açık mı? Okul/yurt ağı engelliyor olabilir, mobil veriyle dene.'); },15000);
+    hostConn.on('open',()=>{ clearTimeout(to); menuErr(''); startGameScreen(); });
+    hostConn.on('error',e=>menuErr('Bağlantı hatası: '+(e.type||e)));
     hostConn.on('data',d=>{ if(d.t==='err'){ menuErr(d.m); alert(d.m); } else if(d.t==='view'){ V=d.v; render(); } else if(d.t==='msg') setMsg(d.m); });
     hostConn.on('close',()=>setMsg('Oda ile bağlantı koptu.'));
   });
