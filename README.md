@@ -1,1 +1,64 @@
-# CENG
+# 101 Okey
+
+Tarayıcıda çalışan, sadece davet koduyla girilebilen çok oyunculu 101 Okey oyunu.
+
+## Oynamak
+
+**Canlı:** https://kursuvat.github.io/CENG/
+
+1. Adını yaz, **Oda kur**'a bas.
+2. **Davet linkini kopyala**'ya bas ve linki oynayacağın kişilere gönder.
+3. Arkadaşların linke tıklayıp adını yazınca odaya katılır.
+4. Oda kurucu **Şimdi başlat** ile oyunu açar. 4 kişiyi beklemek zorunlu değil, tek başına da başlatıp oyunu inceleyebilirsin.
+
+## Whitelist (davet kodu)
+
+- Hesap açma yok. Her odanın 6 haneli rastgele bir kodu var, kodu bilmeyen giremez.
+- En fazla 4 oyuncu. Oyun başladıktan sonra yeni oyuncu alınmaz.
+- Bağlantısı kopan oyuncu aynı adla tekrar girerse yerine oturur.
+
+## Kurallar
+
+- 106 taş: 4 renk × 1–13 × 2 takım + 2 sahte okey.
+- Okey, göstergenin aynı renkteki bir üstüdür (13'ün üstü 1). Sahte okey okeyin değerini alır.
+- Dağıtana 22, diğerlerine 21 taş dağıtılır. Dağıtan taş atarak başlar.
+- Açmak için perlerin toplamı en az **101** olmalı ya da en az **5 çift** gerekir. Per ile çift karıştırılamaz.
+- Per: aynı renkte ardışık en az 3 taş (12-13-1 geçerli) ya da aynı sayıda farklı renklerden 3–4 taş.
+- Açılan elde taş işlenemez. Çiftle açan sadece çift koyabilir. Çiftlere taş işlenmez.
+- Yandan alınan taş o elde açarak ya da işleyerek kullanılmak zorundadır.
+- Puanlama: bitiren −101 alır. Açmayan +202, açan elindeki taşların toplamını yazar (elde kalan okey 101 sayılır). Okeyi atarak ya da çiftle açıp bitirirsen puanlar ×2 olur. Çiftle açıp kaybeden de ×2 ceza alır. Deste biterse el kazanansız kapanır. En düşük puan kazanır.
+
+## Teknik
+
+- `index.html`: oyun (HTML + CSS + JavaScript)
+- `okey101-bot.js`: bot motoru
+- Bağlantılar [PeerJS](https://peerjs.com/) (WebRTC) ile kuruluyor. Oda kurucunun tarayıcısı sunucu görevi görüyor, ayrı bir backend yok.
+- Her oyuncu sadece kendi taşlarını görür. Bütün kural kontrolleri oda kurucuda yapılır.
+
+## Botlar
+
+Lobide oda kurucu zorluk seçip (**Kolay / Normal / Zor**) **Bot ekle**'ye basarak boş koltuklara bot oturtabilir. Botlar oda kurucunun tarayıcısında çalışır.
+
+Bot motoru `okey101-bot.js` dosyasında. `Okey101Bot` sınıfı yandan almaya, açmaya (101 puan ya da 5 çift), işlemeye ve atılacak taşa karar verir. Kullanımı şöyle:
+
+```js
+const bot = new Okey101Bot({ difficulty: 'hard', minOpenScore: 101 });
+
+const plan = bot.playTurn({
+  hand,                 // [{ id, color: 'red'|'yellow'|'blue'|'black', number: 1..13, isFalseJoker }]
+  okeyTile,             // { color, number }
+  sideTile,             // soldaki oyuncunun son attığı taş ya da null
+  hasOpened,            // bot açtı mı
+  tableSets,            // [{ id, type: 'group'|'run', tiles }]
+  currentMinScore: 101
+});
+
+const drawn = plan.drawSource === 'deck' ? desteden_cek() : yandan_al();
+const { openPayload, layoffs, discardTile } = plan.evaluateAfterDraw(drawn);
+```
+
+`index.html` içindeki `runBot()` fonksiyonu bu planı oyunun kendi hamlelerine çevirir. Her hamle normal oyuncular gibi kural kontrolünden geçer. Bot yandan aldığı taşı kullanamazsa bu kural bot için esnetilir.
+
+## Lisans
+
+MIT, bkz. [LICENSE](LICENSE).
