@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>101 Okey</title>
+<title>CengOkey 101</title>
+<link rel="icon" href="favicon.png">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="okey101-bot.js"></script>
 <style>
@@ -42,12 +43,42 @@ input{font:inherit;padding:8px;border-radius:8px;border:0;width:100%}
 .msg{background:#0a2b20;padding:8px;border-radius:8px;min-height:36px}
 table{border-collapse:collapse;margin-top:8px}td,th{padding:4px 10px;border-bottom:1px solid #2b6b55}
 .log{font-size:12px;opacity:.8;max-height:90px;overflow:auto}
+
+/* ---- Dekorasyon ---- */
+body{background:radial-gradient(ellipse at 50% 30%,#1a7a4f 0%,#0f4d33 45%,#072a1c 100%) fixed;min-height:100vh;
+  background-image:radial-gradient(ellipse at 50% 30%,rgba(26,122,79,.95) 0%,rgba(15,77,51,.95) 45%,rgba(7,42,28,1) 100%),
+  repeating-linear-gradient(45deg,rgba(255,255,255,.015) 0 2px,transparent 2px 6px)}
+body::before{content:"";position:fixed;inset:14px;border:2px solid rgba(231,195,90,.35);border-radius:22px;pointer-events:none;
+  box-shadow:inset 0 0 0 6px rgba(231,195,90,.08),inset 0 0 60px rgba(0,0,0,.45)}
+.bgtiles{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.bgtiles span{position:absolute;width:46px;height:64px;border-radius:7px;background:#fdf8e8;opacity:.07;display:flex;align-items:center;justify-content:center;
+  font:800 24px system-ui;color:#000;animation:float 14s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0) rotate(var(--r))}50%{transform:translateY(-22px) rotate(calc(var(--r) + 6deg))}}
+#menu,#game{position:relative;z-index:1}
+.screen{background:linear-gradient(160deg,#17583f,#0d3a28);border:2px solid #c9a646;box-shadow:0 20px 50px rgba(0,0,0,.5),inset 0 0 0 4px rgba(231,195,90,.12);text-align:left}
+.logo{display:block;width:190px;height:190px;margin:-10px auto 6px;border-radius:50%;box-shadow:0 0 0 3px #c9a646,0 10px 30px rgba(0,0,0,.5)}
+.logo-sm{width:54px;height:54px;border-radius:50%;box-shadow:0 0 0 2px #c9a646}
+.title{font-family:Georgia,serif;text-align:center;color:#f1d27a;letter-spacing:2px;text-shadow:0 2px 0 #7a5a12,0 0 18px rgba(241,210,122,.35);margin:4px 0}
+.divider{height:2px;margin:12px 0;background:linear-gradient(90deg,transparent,#c9a646,transparent);position:relative}
+.divider::after{content:"✦";position:absolute;left:50%;top:-11px;transform:translateX(-50%);color:#e7c35a;background:#123f2c;padding:0 8px}
+button{background:linear-gradient(#f3d77a,#d4a93a);box-shadow:0 3px 0 #8a6a1a;transition:transform .08s}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #8a6a1a}
+button.alt{background:linear-gradient(#2f7a5f,#1f5a44);box-shadow:0 3px 0 #0b2e21;border:1px solid #c9a64655}
+.opp,.melds,.msg,.stg,.code{border:1px solid rgba(201,166,70,.45)}
+.opp{background:linear-gradient(160deg,#1a5c43,#0f3d2c);box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.rack{background:linear-gradient(#8a5a2e,#5e3a1a);border:3px solid #3e250f;box-shadow:inset 0 3px 0 rgba(255,255,255,.15),0 8px 20px rgba(0,0,0,.5)}
+.melds{background:rgba(0,0,0,.22);box-shadow:inset 0 0 25px rgba(0,0,0,.4)}
+.tile{background:linear-gradient(#fffdf3,#efe5c6);border:1px solid #d8c99c}
+.center>div{text-align:center}
 </style>
 </head>
 <body>
 
+<div class="bgtiles" id="bgtiles"></div>
 <div class="screen" id="menu">
-  <h1>101 Okey</h1>
+  <img src="logo.png" alt="CengOkey 101" class="logo">
+  <h1 class="title">CengOkey 101</h1>
+  <div class="divider"></div>
   <p class="muted">Sadece oda kodunu bilenler girebilir. Hesap yok.</p>
   <label>Adın</label>
   <input id="name" maxlength="16" placeholder="Örn. Kursad">
@@ -62,6 +93,7 @@ table{border-collapse:collapse;margin-top:8px}td,th{padding:4px 10px;border-bott
 
 <div id="game">
   <div class="top">
+    <div class="row"><img src="logo.png" class="logo-sm" alt=""><b class="title" style="font-size:20px">CengOkey 101</b></div>
     <div class="row">Oda kodu: <span class="code" id="roomCode"></span><button class="alt" id="copyLink">Davet linkini kopyala</button><span class="muted">Linki sadece davet ettiklerine ver.</span></div>
     <div class="row" id="hostCtl"></div>
   </div>
@@ -502,6 +534,10 @@ setMsg=function(t){ const m=$('msg'); m.textContent=t; m.dataset.lock=1; clearTi
 function inviteLink(){ return location.origin+location.pathname+'?oda='+roomCode; }
 $('copyLink').onclick=()=>{ const l=inviteLink(); (navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>setMsg('Link kopyalandı: '+l)).catch(()=>prompt('Davet linki:',l)); };
 (function(){ const c=new URLSearchParams(location.search).get('oda'); if(c){ $('joinCode').value=c.toUpperCase(); $('btnHost').style.display='none'; $('btnJoin').textContent='Odaya katıl ('+c.toUpperCase()+')'; } })();
+(function(){ const bg=$('bgtiles'); const cols=['#d63030','#c99400','#1f5fd6','#111'];
+  for(let i=0;i<18;i++){ const t=document.createElement('span'); t.textContent=1+Math.floor(Math.random()*13); t.style.color=cols[i%4];
+    t.style.left=Math.random()*96+'%'; t.style.top=Math.random()*92+'%'; t.style.setProperty('--r',(Math.random()*60-30)+'deg');
+    t.style.animationDelay=(-Math.random()*14)+'s'; bg.appendChild(t);} })();
 $('btnDraw').onclick=()=>send({t:'draw'});
 $('btnTake').onclick=()=>send({t:'take'});
 $('sortRun').onclick=()=>{ myOrder.sort((a,b)=>{const x=tileOf(a),y=tileOf(b);return (x.c-y.c)||(x.v-y.v);}); render(); };
