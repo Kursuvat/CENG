@@ -414,25 +414,26 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 #hostCtl button{white-space:nowrap}
 .mini.kick{background:linear-gradient(#b8322c,#8e221d);color:#fff;border-color:#ff9c9c55}
 
-/* ---- yazboz kâğıdı ---- */
-#scores{padding:6px!important;background:none!important;border:none!important;box-shadow:none!important}
-.yazboz{position:relative;background:#f7f1dc;color:#1d2a6b;border-radius:4px;padding:8px 10px 10px 34px;
-  font-family:'Segoe Print','Bradley Hand','Comic Sans MS','Chalkboard SE',cursive;transform:rotate(-1.2deg);
-  box-shadow:0 8px 18px rgba(0,0,0,.45),inset 0 0 30px rgba(160,130,60,.18);
-  background-image:linear-gradient(90deg,transparent 26px,#e05a5a 26px,#e05a5a 28px,transparent 28px),repeating-linear-gradient(#f7f1dc 0 23px,#9fb4d8 23px 24px)}
-.yazboz::before{content:"";position:absolute;top:-8px;left:50%;width:70px;height:18px;transform:translateX(-50%) rotate(2deg);background:rgba(255,255,255,.55);box-shadow:0 1px 3px rgba(0,0,0,.2)}
-.yb-head{font-weight:700;font-size:16px;color:#a12b2b;margin-bottom:2px;line-height:24px}
+/* ---- yazboz kâğıdı (matbaa formu) ---- */
+#scores{padding:6px!important;background:none!important;border:none!important;box-shadow:none!important;max-height:48%!important}
+.yazboz{position:relative;background:#f6f6ef;color:#222;border-radius:2px;padding:10px 12px 12px;font-family:Arial,Helvetica,sans-serif;
+  box-shadow:0 1px 0 #ddd,0 2px 0 #e9e9e2,0 3px 0 #ccc,0 10px 20px rgba(0,0,0,.45);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px}
+.yb-top{display:flex;justify-content:space-between;align-items:baseline}
+.yb-top b{font:900 17px Arial,sans-serif;letter-spacing:1px;color:#1a1a1a}
+.yb-no{font:700 13px 'Courier New',monospace;color:#b3261e;letter-spacing:1px}
+.yb-masa{font-size:10px;color:#333;margin:4px 0 6px;white-space:nowrap}
+.yb-dots{display:inline-block;min-width:70px;border-bottom:1px dotted #555;text-align:center;font:700 11px 'Segoe Print','Bradley Hand','Comic Sans MS',cursive;color:#1d3b9a}
 .yazboz table{width:100%;border-collapse:collapse;table-layout:fixed}
-.yazboz th,.yazboz td{border:none!important;padding:0 3px!important;height:24px;line-height:24px;font-size:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.yazboz th{font-weight:700;color:#1d2a6b;border-bottom:2px solid #1d2a6b!important}
-.yazboz td.yb-r{color:#a12b2b;font-size:12px;width:24px}
-.yazboz th:first-child{width:24px}
-.yazboz td.yb-win{color:#0b7a3b;font-weight:700}
-.yazboz td.yb-bad{color:#b3261e}
-.yazboz tr.yb-tot td{font-weight:800;font-size:16px;border-top:3px double #1d2a6b!important}
-.yazboz td.yb-lead{position:relative}
-.yazboz td.yb-lead::after{content:"";position:absolute;inset:1px 4px;border:2px solid #d22;border-radius:50%;transform:rotate(-6deg)}
-.yb-note{font-size:11px;color:#555;margin-top:4px;line-height:1.3;white-space:normal}
+.yazboz th{border:1px solid #333!important;padding:2px 2px!important;font:700 10px Arial,sans-serif;color:#222;height:auto;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yazboz th small{display:block;font:700 9px Arial,sans-serif;color:#555}
+.yazboz td{border:none!important;border-left:1px solid #333!important;border-right:1px solid #333!important;padding:0 2px!important;height:20px;line-height:20px;text-align:center;font-size:14px;white-space:nowrap;overflow:hidden}
+.yazboz tr:nth-last-child(2) td{border-bottom:1px solid #333!important}
+.yazboz td.hw{font-family:'Segoe Print','Bradley Hand','Comic Sans MS','Chalkboard SE',cursive;color:#1d3b9a;font-weight:600}
+.yazboz td.hw.win{color:#1d3b9a;text-decoration:underline;text-decoration-color:#1d3b9a}
+.yazboz tr.yb-tot td{border:none!important;border-top:2px solid #1d3b9a!important;font-size:16px;font-weight:800;height:26px;line-height:26px}
+.yazboz td.lead{position:relative}
+.yazboz td.lead::after{content:"";position:absolute;inset:1px 3px;border:2px solid #1d3b9a;border-radius:50%;transform:rotate(-5deg)}
+.yb-note{font-size:10px;color:#444;margin-top:5px;line-height:1.3;white-space:normal}
 </style>
 </head>
 <body>
@@ -1278,13 +1279,16 @@ function render(){
   const val=(row,c)=>team?row.d.reduce((s,x,k)=>s+(k%2===c?x:0),0):row.d[c];
   const tot=c=>team?V.scores.reduce((s,x,k)=>s+(k%2===c?x:0),0):V.scores[c];
   const best=Math.min(...cols.map(tot));
-  let h='<div class="yazboz"><div class="yb-head">✎ Yazboz</div><table><tr><th></th>'+cols.map(c=>'<th>'+colName(c)+'</th>').join('')+'</tr>';
-  if(!hist.length) h+='<tr><td class="yb-r">—</td>'+cols.map(()=>'<td></td>').join('')+'</tr>';
-  hist.forEach(row=>{ h+='<tr><td class="yb-r">'+row.r+'.</td>'+cols.map(c=>{ const v=val(row,c);
-    const win=team?(row.w!=null&&row.w%2===c):(row.w===c);
-    return '<td class="'+(win?'yb-win':'')+(v>=202?' yb-bad':'')+'">'+(v>0?v:v<0?'−'+(-v):'0')+'</td>'; }).join('')+'</tr>'; });
-  h+='<tr class="yb-tot"><td>Σ</td>'+cols.map(c=>{ const t=tot(c); return '<td'+(hist.length&&t===best?' class="yb-lead"':'')+'>'+(t<0?'−'+(-t):t)+'</td>'; }).join('')+'</tr></table>';
-  if(team) h+='<div class="yb-note">'+cols.map(c=>colName(c)+': '+P.filter((p,k)=>k%2===c).map(p=>esc(p.name.split(' ')[0])).join(' & ')).join(' · ')+'</div>';
+  const fmt=v=>v<0?'−'+(-v):String(v);
+  const rows=Math.max(8,hist.length+1);
+  let h='<div class="yazboz">'+
+    '<div class="yb-masa">Masa No <span class="yb-dots">'+esc(V.code||'')+'</span> / '+(V.seriesLen||'∞')+'</div>'+
+    '<table><tr>'+cols.map((c,i)=>'<th><small>'+(i+1)+'</small>'+colName(c)+'</th>').join('')+'</tr>';
+  for(let r=0;r<rows;r++){ const row=hist[r];
+    h+='<tr>'+cols.map(c=>{ if(!row) return '<td></td>'; const v=val(row,c); const win=team?(row.w!=null&&row.w%2===c):(row.w===c);
+      return '<td class="hw'+(win?' win':'')+'">'+fmt(v)+'</td>'; }).join('')+'</tr>'; }
+  h+='<tr class="yb-tot">'+cols.map(c=>{ const t=tot(c); return '<td class="hw'+(hist.length&&t===best?' lead':'')+'">'+(hist.length?fmt(t):'')+'</td>'; }).join('')+'</tr></table>';
+  if(team) h+='<div class="yb-note">'+cols.map((c,i)=>(i+1)+': '+P.filter((p,k)=>k%2===c).map(p=>esc(p.name.split(' ')[0])).join(' & ')).join(' · ')+'</div>';
   h+='</div>';
   $('scores').innerHTML=h;
   $('log').innerHTML=V.log.map(esc).join('<br>');
