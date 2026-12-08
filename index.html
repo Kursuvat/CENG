@@ -459,6 +459,14 @@ html,body{height:100%;overflow:hidden}
 .sglab{position:absolute;top:1px;left:6px;right:4px;font-size:10px;font-weight:800;color:#ffb3a8;display:flex;justify-content:space-between}
 .sglab.ok{color:#9be3a8}
 .sgx{color:#f1d27a;cursor:pointer;padding:0 3px}
+
+.sortbox{display:none;flex-direction:column;gap:8px;justify-content:center;flex:0 0 auto}
+.sortbox button{padding:8px 12px;white-space:nowrap;font-size:14px}
+.myside .pile.br{min-width:96px!important}
+.handpts{min-width:108px!important}
+.actions .msgwrap{flex:0 1 460px}
+.actions .msg{font-size:13px;padding:5px 10px}
+@media (max-width:1100px), (max-height:620px){ .sortbox{gap:4px}.sortbox button{padding:4px 7px!important;font-size:11px!important} .actions .msgwrap{flex:0 1 300px} }
 </style>
 </head>
 <body>
@@ -522,6 +530,7 @@ html,body{height:100%;overflow:hidden}
         <div class="myside">
           <div class="pile br mine" id="discardZone" title="Atmak için taşı buraya sürükle"></div>
           <div class="handpts" id="handPts"></div>
+          <div class="sortbox" id="sortBox"></div>
         </div>
       </div>
     </div>
@@ -1290,15 +1299,6 @@ function render(){
     btn('Seçilenleri yere koy',()=>{ send({t:'meld',ids:[...selected]}); selected.clear(); },!(canPlay&&selected.size>=2),true);
   }
   if(canPlay&&V.taken!=null&&V.hand.includes(V.taken)) btn('Yandan aldığımı geri bırak',()=>send({t:'untake'}),false,true);
-  if(V.autoSort){
-    btn('Seri diz',()=>{ const ok=V.okey, h=handIds(), J=h.filter(id=>isJ(id,ok)), N=h.filter(id=>!isJ(id,ok)); const groups=[];
-      for(let c=0;c<4;c++){ const t=N.filter(id=>effOf(id,ok).c===c).sort((a,b)=>effOf(a,ok).v-effOf(b,ok).v); let cur=[];
-        t.forEach(id=>{ const v=effOf(id,ok).v; if(cur.length&&v-effOf(cur[cur.length-1],ok).v>1){groups.push(cur);cur=[];} cur.push(id); }); if(cur.length) groups.push(cur); }
-      groups.push(J); layoutGroups(groups); sfx('drop'); },false,true);
-    btn('Çift diz',()=>{ const ok=V.okey, h=handIds(), J=h.filter(id=>isJ(id,ok)), N=h.filter(id=>!isJ(id,ok)); const m=new Map();
-      N.forEach(id=>{ const e=effOf(id,ok), k=e.v*10+e.c; (m.get(k)||m.set(k,[]).get(k)).push(id); });
-      const keys=[...m.keys()].sort((a,b)=>a-b); layoutGroups([...keys.filter(k=>m.get(k).length>1).map(k=>m.get(k)), keys.filter(k=>m.get(k).length===1).map(k=>m.get(k)[0]), J]); sfx('drop'); },false,true);
-  }
   btn('Seçili taşı at',()=>{ if(selected.size!==1) return setMsg('Atmak için tek taş seç.'); send({t:'discard',id:[...selected][0]}); selected.clear(); },!(canPlay&&selected.size===1));
   // ıstaka
   const rk=$('rack'); rk.innerHTML='';
@@ -1345,7 +1345,7 @@ function render(){
   h+='</div>';
   $('scores').innerHTML=h;
   $('log').innerHTML=V.log.map(esc).join('<br>');
-  renderChat(); renderOverlay(); animDiff(); soundDiff(); renderHandPts(); syncTimer();
+  renderChat(); renderOverlay(); animDiff(); soundDiff(); renderHandPts(); renderSortBox(); fitRack(); syncTimer();
   $('roundInfo').textContent=V.status==='lobby'?'':'El '+V.round+(V.seriesLen?' / '+V.seriesLen:'');
 }
 function setMsgIfEmpty(t){ $('msg').textContent=t; }
@@ -1424,6 +1424,30 @@ function soundDiff(){
   snap=cur;
 }
 
+// ---------- Istaka sığdırma: sağındaki kutular sığmazsa taşları küçült ----------
+function fitRack(){
+  const rr=document.querySelector('.rackrow'), rk=$('rack'); if(!rr||!rk) return;
+  rk.style.removeProperty('--tw');
+  const over=rr.scrollWidth-rr.clientWidth; if(over<=0) return;
+  const tw=parseFloat(getComputedStyle(rk).getPropertyValue('--tw'))||34;
+  rk.style.setProperty('--tw',Math.max(16,tw-Math.ceil(over/18)-1)+'px');
+}
+window.addEventListener('resize',()=>{ try{ fitRack(); }catch(e){} });
+// ---------- Seri diz / Çift diz (oda ayarıyla açılır) ----------
+function renderSortBox(){
+  const sb=$('sortBox'); sb.innerHTML='';
+  if(!V||!V.autoSort||V.status!=='play'){ sb.style.display='none'; return; }
+  sb.style.display='flex';
+  const btn=(t,f,dis,alt)=>{ const b=document.createElement('button'); b.textContent=t; b.onclick=f; if(alt) b.className='alt'; sb.appendChild(b); };
+    btn('Seri diz',()=>{ const ok=V.okey, h=handIds(), J=h.filter(id=>isJ(id,ok)), N=h.filter(id=>!isJ(id,ok)); const groups=[];
+      for(let c=0;c<4;c++){ const t=N.filter(id=>effOf(id,ok).c===c).sort((a,b)=>effOf(a,ok).v-effOf(b,ok).v); let cur=[];
+        t.forEach(id=>{ const v=effOf(id,ok).v; if(cur.length&&v-effOf(cur[cur.length-1],ok).v>1){groups.push(cur);cur=[];} cur.push(id); }); if(cur.length) groups.push(cur); }
+      groups.push(J); layoutGroups(groups); sfx('drop'); },false,true);
+    btn('Çift diz',()=>{ const ok=V.okey, h=handIds(), J=h.filter(id=>isJ(id,ok)), N=h.filter(id=>!isJ(id,ok)); const m=new Map();
+      N.forEach(id=>{ const e=effOf(id,ok), k=e.v*10+e.c; (m.get(k)||m.set(k,[]).get(k)).push(id); });
+      const keys=[...m.keys()].sort((a,b)=>a-b); layoutGroups([...keys.filter(k=>m.get(k).length>1).map(k=>m.get(k)), keys.filter(k=>m.get(k).length===1).map(k=>m.get(k)[0]), J]); sfx('drop'); },false,true);
+  
+}
 // ---------- Istakadaki peri bul ----------
 // Sürüklenen taşın ıstakada (aynı katta, boşluksuz) yan yana duran komşularından o taşı içeren en uzun geçerli peri döndürür.
 function rackPerOf(id, skip){
