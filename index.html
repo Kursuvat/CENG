@@ -372,13 +372,20 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 .hp-v small{font:600 12px system-ui;color:#ddd}
 .hp-line{display:flex;justify-content:space-between;gap:6px;font-size:11px;opacity:.9}
 .hp-line b{color:#fff}.hp-line.pen b{color:#ff9c9c}
+.hp-per{display:flex;flex-direction:column;gap:2px;padding-bottom:6px;margin-bottom:5px;border-bottom:1px solid rgba(201,166,70,.35)}
+.hp-per-t{font-family:Georgia,'Palatino Linotype','Book Antiqua',serif;font-size:14px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#f5dc8a;text-shadow:0 1px 0 #5c420a,0 0 10px rgba(241,210,122,.28)}
+.hp-per-v{font-family:Georgia,'Palatino Linotype',serif;font-size:28px;font-weight:800;line-height:1.05;letter-spacing:.5px;display:flex;align-items:baseline;gap:4px}
+.hp-per-v .num{background:linear-gradient(180deg,#fff3b0 0%,#ffb703 55%,#fb8500 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.hp-per-v small{font:700 13px system-ui,sans-serif;color:rgba(245,220,138,.78)}
+.hp-per.ok .hp-per-v .num{background:linear-gradient(180deg,#d8ffea 0%,#52f29b 55%,#16c468 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 8px rgba(82,242,155,.45))}
+.hp-per.ok .hp-line b{color:#7dff9b}
 @media (max-width:1100px), (max-height:620px){
   .rackrow{gap:5px}.myside{gap:5px}
   .myside .pile.br{min-width:64px;padding:3px 5px}
   .myside .pile.br .stack .tile,.myside .emptyp{--tw:clamp(18px,min(2.2vw,5vh),30px)}
   .myside .pile.br .plab{font-size:9px}
   .handpts{min-width:70px;padding:4px 6px}
-  .hp-v{font-size:18px}.hp-t,.hp-line{font-size:9px}
+  .hp-v{font-size:18px}.hp-t,.hp-line{font-size:9px}.hp-per-t{font-size:11px;letter-spacing:.7px}.hp-per-v{font-size:20px}.hp-per-v small{font-size:10px}
 }
 
 /* sıra süresi */
@@ -1156,17 +1163,13 @@ function render(){
   const st=$('staging'); st.innerHTML='';
   const me=V.players[V.me];
   if(!me.opened && staged.length){
-    let tot=0, pairs=0;
     staged.forEach((g,gi)=>{
       const d=document.createElement('div'); d.className='stg'; g.forEach(id=>d.appendChild(tileEl(id)));
       const r=g.length===2?(isPair(g,V.okey)?'çift':'✗'):(checkMeld(g,V.okey)?checkMeld(g,V.okey).pts+' p':'✗');
-      if(g.length===2&&isPair(g,V.okey)) pairs++; else { const c=checkMeld(g,V.okey); if(c) tot+=c.pts; }
       const s=document.createElement('div'); s.className='own'; s.textContent=r+' (kaldırmak için tıkla)'; d.appendChild(s);
       d.onclick=()=>{ staged.splice(gi,1); render(); };
       st.appendChild(d);
     });
-    const info=document.createElement('div'); info.className='muted'; info.style.alignSelf='center';
-    info.textContent='Per toplamı: '+tot+' / '+((V.rules||CLASSIC_RULES).openMin)+' · Çift sayısı: '+pairs+' / '+((V.rules||CLASSIC_RULES).pairs); st.appendChild(info);
   }
   // aksiyonlar
   const ac=$('actions'); ac.innerHTML='';
@@ -1415,13 +1418,27 @@ setInterval(()=>{
 // ---------- Elindeki taşların ceza puanı ----------
 function renderHandPts(){
   const el=$('handPts'); if(!V||V.status==='lobby'){ el.innerHTML=''; return; }
-  const ok=V.okey, me=V.players[V.me];
+  const ok=V.okey, me=V.players[V.me], r=V.rules||CLASSIC_RULES;
   const sum=V.hand.reduce((s,id)=>s+(tileOf(id).f?ok.v:tileOf(id).v),0); // okeyi kendin bulmalısın: taşlar yüz değeriyle sayılır
   const pen=(V.pen&&V.pen[V.me])||0;
-  let main, note;
-  if(!me.opened){ main=202; note='Açmadın: el biterse 202 yazar'; }
-  else { main=sum*(me.openType==='pair'?2:1); note=me.openType==='pair'?'Çift açtın: elindekinin 2 katı':'El biterse yazacağın'; }
-  el.innerHTML='<div class="hp-t">Elindeki taşlar</div><div class="hp-v">'+sum+'<small> puan</small></div>'+
+  let main, note, perHtml='';
+  if(!me.opened){
+    let tot=0, pairs=0;
+    staged.forEach(g=>{
+      if(g.length===2 && isPair(g,ok)) pairs++;
+      else { const c=checkMeld(g,ok); if(c) tot+=c.pts; }
+    });
+    const ready=tot>=r.openMin || pairs>=r.pairs;
+    perHtml='<div class="hp-per'+(ready?' ok':'')+'">'+
+      '<div class="hp-per-t">Per Toplamı</div>'+
+      '<div class="hp-per-v"><span class="num">'+tot+'</span><small>/ '+r.openMin+'</small></div>'+
+      (pairs?'<div class="hp-line"><span>Çift sayısı</span><b>'+pairs+' / '+r.pairs+'</b></div>':'')+
+    '</div>';
+    main=202; note='Açmadın: el biterse 202 yazar';
+  } else {
+    main=sum*(me.openType==='pair'?2:1); note=me.openType==='pair'?'Çift açtın: elindekinin 2 katı':'El biterse yazacağın';
+  }
+  el.innerHTML=perHtml+'<div class="hp-t">Elindeki taşlar</div><div class="hp-v">'+sum+'<small> puan</small></div>'+
     '<div class="hp-line"><span>'+note+'</span><b>'+main+'</b></div>'+(pen?'<div class="hp-line pen"><span>Ceza</span><b>+'+pen+'</b></div>':'');
 }
 
