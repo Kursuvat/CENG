@@ -20,6 +20,13 @@ Tarayıcıda çalışan, sadece davet koduyla girilebilen çok oyunculu 101 Okey
 
 İki katlı, 36 yuvalı ıstaka. Taşları istediğin yuvaya sürükleyebilir, aralarında boşluk bırakabilirsin. "Seri diz" ve "Çift diz" taşları gruplar hâlinde, aralarında boşluk bırakarak dizer.
 
+## Arayüz
+
+- **Tek ekran:** oyun sayfası kaydırma gerektirmeden ekrana sığar; sağda skor, sohbet ve oyun kaydı.
+- **Sohbet:** masadaki herkes yazışabilir (oda kurucu üzerinden iletilir).
+- **Sürükle-bırak:** taşlar ıstakada akıcı şekilde sürüklenir. Pere sürükleyince işlenir, perlerin boş alanına sürükleyince seçili taşlarla yeni per açılır, atma alanına sürükleyince atılır. Ortaya taş koymak ve işlemek için önce elini açmış olmak gerekir.
+- **Ses efektleri:** taş çekme, atma, sürükleme, per açma, ceza, el sonu ve sohbet sesleri (sağ üstteki 🔊 ile kapatılabilir).
+
 ## Whitelist (davet kodu)
 
 - Hesap açma yok. Her odanın 6 haneli rastgele bir kodu var, kodu bilmeyen giremez.
