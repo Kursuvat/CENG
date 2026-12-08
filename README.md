@@ -4,7 +4,7 @@ Tarayıcıda çalışan, sadece davet koduyla girilebilen çok oyunculu 101 Okey
 
 ## Oynamak
 
-**Canlı:** https://kursuvat.github.io/CENG/
+**Canlı:** cengokey101.online
 
 1. Adını yaz, **Oda kur**'a bas.
 2. **Davet linkini kopyala**'ya bas ve linki oynayacağın kişilere gönder.
