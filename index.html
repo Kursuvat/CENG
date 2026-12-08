@@ -542,10 +542,10 @@ function checkMeld(ids,ok){
   if(L<=4 && N.every(x=>x.v===N[0].v) && new Set(N.map(x=>x.c)).size===N.length)
     best={kind:'group',pts:N[0].v*L};
   if(L<=13 && N.every(x=>x.c===N[0].c)){
-    for(let s=1;s+L-1<=14;s++){
+    for(let s=1;s+L-1<=13;s++){
       const e=s+L-1, used=new Set(); let good=true;
       for(const x of N){
-        let p=(x.v===1&&e===14)?14:(x.v>=s&&x.v<=e?x.v:null);
+        let p=(x.v>=s&&x.v<=e?x.v:null);
         if(p===null||used.has(p)){good=false;break;} used.add(p);
       }
       if(good){ let pts=0; for(let p=s;p<=e;p++) pts+=(p===14?1:p);
@@ -576,10 +576,10 @@ function randCode(){ const ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(
 // ---------- Bağlantı + F5 sonrası geri dönme ----------
 let myTok=''; try{ myTok=localStorage.getItem('okeyTok')||''; if(!myTok){ myTok=Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem('okeyTok',myTok); } }catch(e){ myTok=Math.random().toString(36).slice(2); }
 const LS={ get(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }, del(k){ try{ localStorage.removeItem(k); }catch(e){} } };
-const CLASSIC_RULES={preset:'classic',turn:30,openMin:101,pairs:5,okeyPen:true,islekPen:true,sideMust:true};
+const CLASSIC_RULES={preset:'classic',turn:30,openMin:101,pairs:5,okeyPen:true,islekPen:true,sideMust:true,sidePen:true};
 function RU(){ return (S&&S.rules)||CLASSIC_RULES; }
 function rulesSummary(r){ r=r||CLASSIC_RULES; if(r.preset==='classic') return 'Klasik 101 · '+(r.turn?r.turn+' sn sıra':'süresiz');
-  return 'Kendi kuralı · açma '+r.openMin+' · '+r.pairs+' çift · '+(r.turn?r.turn+' sn':'süresiz')+(r.okeyPen?'':' · okey cezası yok')+(r.islekPen?'':' · işlek cezası yok')+(r.sideMust?'':' · yandan alma serbest'); }
+  return 'Kendi kuralı · açma '+r.openMin+' · '+r.pairs+' çift · '+(r.turn?r.turn+' sn':'süresiz')+(r.okeyPen?'':' · okey cezası yok')+(r.islekPen?'':' · işlek cezası yok')+(r.sideMust?'':' · yandan alma serbest')+(r.sidePen===false?' · yandan açma cezası yok':''); }
 function freshState(){ return {status:'lobby',players:[{pid:'host',name:myName,tok:myTok,hand:[],opened:false,openType:null,discards:[],on:true}],
   scores:[0],log:[],dealer:0,round:0,mode:'solo',teamNames:['Takım A','Takım B'],pen:[0],seriesLen:0,chat:[],rules:Object.assign({},CLASSIC_RULES)}; }
 function saveHost(){ if(leaving||!isHost||!S) return;
@@ -765,7 +765,7 @@ function hostHandle(i,msg){
     if(p.pid!=='host'||S.status!=='lobby') return;
     const q=msg.rules||{}; const pick=(v,arr,d)=>arr.includes(v)?v:d;
     S.rules = q.preset==='classic' ? Object.assign({},CLASSIC_RULES) : {preset:'custom', turn:pick(+q.turn,[0,20,30,45,60],30), openMin:pick(+q.openMin,[81,101,121,151],101),
-      pairs:pick(+q.pairs,[4,5,6],5), okeyPen:!!q.okeyPen, islekPen:!!q.islekPen, sideMust:!!q.sideMust};
+      pairs:pick(+q.pairs,[4,5,6],5), okeyPen:!!q.okeyPen, islekPen:!!q.islekPen, sideMust:!!q.sideMust, sidePen:!!q.sidePen};
     addLog('Oda kuralları: '+rulesSummary(S.rules)); return hostBroadcast();
   }
   if(msg.t==='series'){
@@ -839,6 +839,10 @@ function hostHandle(i,msg){
       addLog(p.name+' '+tot+' puan ile açtı.');
     }
     remove(all); p.opened=true; S.openedThisTurn=true;
+    if(RU().sidePen && S.taken!=null && all.includes(S.taken)){ // yandan aldığı taşla açtı: taşı atana 20 katı ceza
+      const n=S.players.length, li=(i-1+n)%n, t=tileOf(S.taken), v=t.f?ok.v:t.v;
+      S.pen[li]+=v*20; addLog('⚠ '+p.name+' yandan aldığı taşla açtı: '+S.players[li].name+' +'+(v*20)+' ceza ('+v+'×20)'); botEvent('islek',li);
+    }
     if(!p.bot) botEvent('acti',i);
   }
   else if(msg.t==='meld'){
@@ -1439,8 +1443,8 @@ function openRules(){
     '<label>Sıra süresi</label>'+opt('turn',[20,30,45,60,0],r.turn,v=>v?v+' saniye':'Süresiz')+
     '<label>Açma puanı</label>'+opt('openMin',[81,101,121,151],r.openMin,v=>v+' puan')+
     '<label>Çiftle açma</label>'+opt('pairs',[4,5,6],r.pairs,v=>'en az '+v+' çift')+
-    chk('okeyPen',r.okeyPen,'Okey atana +101 ceza')+chk('islekPen',r.islekPen,'İşlek taş atana +101 ceza')+chk('sideMust',r.sideMust,'Yandan alınan taş o elde kullanılmak zorunda')+
-    '</div><div class="muted rnote">'+(r.preset==='classic'?'Klasik 101: 30 sn sıra, 101 puan ya da 5 çiftle açma, okey ve işlek taş cezası, yandan alınan taşı kullanma zorunluluğu.':'Kendi kurallarını seç, kaydedince masadaki herkes görür.')+'</div>'+
+    chk('okeyPen',r.okeyPen,'Okey atana +101 ceza')+chk('islekPen',r.islekPen,'İşlek taş atana +101 ceza')+chk('sideMust',r.sideMust,'Yandan alınan taş o elde kullanılmak zorunda')+chk('sidePen',r.sidePen!==false,'Yandan alınan taşla açılırsa, taşı atana taş değerinin 20 katı ceza')+
+    '</div><div class="muted rnote">'+(r.preset==='classic'?'Klasik 101: 30 sn sıra, 101 puan ya da 5 çiftle açma, okey ve işlek taş cezası, yandan alınan taşı kullanma zorunluluğu, yandan alınan taşla açılırsa taşı atana 20 katı ceza.':'Kendi kurallarını seç, kaydedince masadaki herkes görür.')+'</div>'+
     '<div class="ovbtns"><button id="rSave">Kaydet</button><button class="alt" id="rClose">Kapat</button></div></div>';
   box.classList.add('on');
   box.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ r.preset=b.dataset.p; if(r.preset==='classic') Object.assign(r,CLASSIC_RULES); V.rules=r; openRules(); });
