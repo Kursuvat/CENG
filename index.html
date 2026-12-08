@@ -558,7 +558,12 @@ function saveHost(){ if(!isHost||!S) return;
   LS.set('okeyHost',{room:roomCode,name:myName,t:Date.now(),S:copy}); }
 function restoreBots(st){ st.deadline=0; st.players.forEach(p=>{ if(p.isBot){ p.bot=new Okey101Bot({difficulty:p.diff,minOpenScore:101}); const c=BOT_CHARS.find(c=>c.name===p.name); p.lines=c?c.lines:GENERIC_LINES; } }); }
 
+function watchIce(conn,cb){ let tries=0; const t=setInterval(()=>{ const pc=conn.peerConnection; if(!pc){ if(++tries>50) clearInterval(t); return; }
+  clearInterval(t); let last=''; const f=()=>{ const st=pc.iceConnectionState; if(st!==last){ last=st; console.log('[ICE]',st); cb(st); } }; pc.addEventListener('iceconnectionstatechange',f); f(); },100); }
 function onGuestConn(conn){
+  const nm=((conn.metadata||{}).name||'Biri').slice(0,16);
+  if(S){ addLog('🔌 '+nm+' bağlanmaya çalışıyor...'); hostBroadcast(); }
+  watchIce(conn,st=>{ if(st==='failed'&&S){ addLog('✗ '+nm+' ağ engeli yüzünden bağlanamadı (ICE failed).'); hostBroadcast(); } });
   conn.on('open',()=>{
     const md=conn.metadata||{}, name=(md.name||'Oyuncu').slice(0,16);
     let back=md.tok?S.players.findIndex(p=>p.tok===md.tok&&!p.bot&&p.pid!=='host'):-1;
@@ -607,6 +612,11 @@ let leaving=false, joinTries=0, joinedOnce=false;
 function joinRoom(){
   const go=()=>{
     hostConn=peer.connect(PREFIX+roomCode,{metadata:{name:myName,tok:myTok},reliable:true});
+    if(!joinedOnce) menuErr('1/3 ✓ Sunucuya bağlanıldı · 2/3 Oda kurucuya ulaşılıyor...');
+    watchIce(hostConn,st=>{ if(joinedOnce) return;
+      const m={checking:'2/3 ✓ Oda bulundu · 3/3 Doğrudan bağlantı kuruluyor (ağ kontrolü)...',connected:'3/3 ✓ Bağlandı, masa yükleniyor...',completed:'3/3 ✓ Bağlandı, masa yükleniyor...',
+        failed:'✗ Ağ engeli: iki cihaz arasında bağlantı kurulamadı (ICE failed). Biri mobil veriye geçip tekrar denesin.',disconnected:'Bağlantı koptu, tekrar deneniyor...'};
+      if(m[st]) menuErr(m[st]); });
     const to=setTimeout(()=>{ if(!hostConn.open&&!joinedOnce) menuErr('Bağlantı kurulamadı. Oda kurucunun sayfası açık mı? Okul/yurt ağı engelliyor olabilir, mobil veriyle dene.'); },15000);
     hostConn.on('open',()=>{ clearTimeout(to); joinTries=0; joinedOnce=true; menuErr(''); startGameScreen(); LS.set('okeyGuest',{room:roomCode,name:myName,t:Date.now()}); });
     hostConn.on('error',e=>menuErr('Bağlantı hatası: '+(e.type||e)));
