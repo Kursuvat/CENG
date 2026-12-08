@@ -452,6 +452,13 @@ html,body{height:100%;overflow:hidden}
   #menu .title{font-size:22px;margin:0 0 6px}
   #menu label{font-size:13px}
 }
+
+/* açmadan önce kendi önüne dizilen perler */
+.meld.sgroup{border:2px dashed rgba(231,195,90,.75);background:rgba(231,195,90,.08);cursor:pointer;position:relative;padding-top:16px}
+.meld.sgroup.over{background:rgba(231,195,90,.22)}
+.sglab{position:absolute;top:1px;left:6px;right:4px;font-size:10px;font-weight:800;color:#ffb3a8;display:flex;justify-content:space-between}
+.sglab.ok{color:#9be3a8}
+.sgx{color:#f1d27a;cursor:pointer;padding:0 3px}
 </style>
 </head>
 <body>
@@ -1211,7 +1218,19 @@ function render(){
       m.ids.forEach(id=>d.appendChild(tileEl(id)));
       d.onclick=()=>{ if(!selected.size) return setMsg('İşlemek için elinden taş seçip bu pere tıkla ya da taşı pere sürükle.'); send({t:'add',meld:mi,ids:[...selected]}); selected.clear(); };
       z.appendChild(d); });
-    if(!z.childElementCount && V.status!=='lobby') z.innerHTML='<span class="hint">'+(k===mi0?(V.players[mi0].opened?'Yeni per için seçtiğin taşları buraya sürükle':'Açtığın perler burada görünecek'):'Henüz per yok')+'</span>';
+    if(k===mi0 && !V.players[mi0].opened && V.status==='play'){
+      staged.forEach((g,gi)=>{ if(!g.length) return;
+        const d=document.createElement('div'); d.className='meld sgroup'; d.dataset.sg=gi;
+        const ok=V.okey, pr=g.length===2&&isPair(g,ok), cm=g.length>=3?checkMeld(g,ok):null;
+        const lab=document.createElement('div'); lab.className='sglab'+((pr||cm)?' ok':'');
+        lab.innerHTML=(cm?cm.pts+' puan':pr?'çift':(g.length<3?'eksik':'geçersiz'))+' <span class="sgx" title="Grubu dağıt">✕</span>';
+        d.appendChild(lab);
+        g.forEach(id=>{ const te=tileEl(id); te.title='Istakaya geri al'; te.onclick=e=>{ e.stopPropagation(); staged[gi]=staged[gi].filter(x=>x!==id); staged=staged.filter(x=>x.length); render(); }; d.appendChild(te); });
+        lab.querySelector('.sgx').onclick=e=>{ e.stopPropagation(); staged.splice(gi,1); render(); };
+        d.onclick=()=>{ if(!selected.size) return; staged.forEach((x,j)=>{ if(j!==gi) staged[j]=x.filter(id=>!selected.has(id)); }); staged[gi]=[...new Set(staged[gi].concat([...selected]))]; staged=staged.filter(x=>x.length); selected.clear(); render(); };
+        z.appendChild(d); });
+    }
+    if(!z.childElementCount && V.status!=='lobby') z.innerHTML='<span class="hint">'+(k===mi0?(V.players[mi0].opened?'Yeni per için seçtiğin taşları buraya sürükle':'Açacağın perleri buraya sürükleyerek diz, sonra Aç’a bas. Açtığın perler burada görünecek'):'Henüz per yok')+'</span>';
     if(rk&&side!=='T'){ seat.removeChild(h); const row=document.createElement('div'); row.className='srow '+side; const col=document.createElement('div'); col.className='scol';
       col.appendChild(h); col.appendChild(z); row.appendChild(rk); row.appendChild(col); seat.appendChild(row); }
     else { if(rk){ const w=document.createElement('div'); w.className='rkwrap'; w.appendChild(rk); seat.insertBefore(w,h); } seat.appendChild(z); }
@@ -1247,7 +1266,7 @@ function render(){
   // açma hazırlığı
   const st=$('staging'); st.innerHTML='';
   const me=V.players[V.me];
-  if(!me.opened && staged.length){
+  if(false){
     staged.forEach((g,gi)=>{
       const d=document.createElement('div'); d.className='stg'; g.forEach(id=>d.appendChild(tileEl(id)));
       const r=g.length===2?(isPair(g,V.okey)?'çift':'✗'):(checkMeld(g,V.okey)?checkMeld(g,V.okey).pts+' p':'✗');
@@ -1400,7 +1419,7 @@ function startDrag(e,id,src,isStaged){
   const sx=e.clientX, sy=e.clientY, r0=src.getBoundingClientRect();
   let ghost=null, rot=0, lastX=sx, over=null;
   const findTarget=(x,y)=>{ const el=document.elementFromPoint(x,y); if(!el) return null;
-    return el.closest('.slot')||el.closest('.meld')||el.closest('#discardZone')||el.closest('.mzone.mine')||el.closest('.mzone'); };
+    return el.closest('.slot')||el.closest('.sgroup')||el.closest('.meld')||el.closest('#discardZone')||el.closest('.mzone.mine')||el.closest('.mzone'); };
   const move=ev=>{
     const dx=ev.clientX-sx, dy=ev.clientY-sy;
     if(!ghost){ if(Math.hypot(dx,dy)<6) return;
@@ -1423,20 +1442,25 @@ function startDrag(e,id,src,isStaged){
     window.removeEventListener('pointermove',move); window.removeEventListener('pointerup',up); window.removeEventListener('pointercancel',up);
     over&&over.classList.remove('over');
     if(!ghost){ // tıklama: seç / bırak
-      if(isStaged) return;
+      if(isStaged){ staged=staged.map(x=>x.filter(t=>t!==id)).filter(x=>x.length); sfx('pick'); render(); return; }
       selected.has(id)?selected.delete(id):selected.add(id); sfx('pick'); render(); return; }
     const t=over, me=V.players[V.me], canPlay=V.status==='play'&&V.turn===V.me&&V.phase==='play';
-    const group=selected.has(id)?[...selected]:[id];
+    const group=selected.size?[...new Set([...selected,id])]:[id];
     if(t&&t.classList.contains('slot')){
       const idx=+t.dataset.idx, fi=slots.indexOf(id);
       flyTo(t.getBoundingClientRect(),()=>{ if(fi>=0){ [slots[fi],slots[idx]]=[slots[idx],slots[fi]]; } sfx('drop'); render(); });
+    } else if(t&&t.classList.contains('sgroup')){
+      const gi=+t.dataset.sg; const add=group.filter(x=>x!=null);
+      flyTo(t.getBoundingClientRect(),()=>{ staged=staged.map((x,j)=>j===gi?x:x.filter(id=>!add.includes(id))); staged[gi]=[...new Set(staged[gi].concat(add))]; staged=staged.filter(x=>x.length); selected.clear(); sfx('drop'); render(); });
     } else if(t&&t.classList.contains('meld')){
       if(!me.opened){ setMsg('İşlemek için önce elini açmalısın ('+(V.rules||CLASSIC_RULES).openMin+' puan ya da '+(V.rules||CLASSIC_RULES).pairs+' çift).'); sfx('err'); return back(); }
       if(!canPlay){ setMsg('Şu an işleyemezsin: sıra sende değil ya da önce taş çekmelisin.'); sfx('err'); return back(); }
       flyTo(t.getBoundingClientRect(),()=>{ send({t:'add',meld:+t.dataset.k,ids:group}); selected.clear(); render(); });
     } else if(t&&t.classList.contains('mzone')){
       if(!t.classList.contains('mine')){ setMsg('Yeni peri sadece kendi önüne açabilirsin. Başkasının perine işlemek için taşı doğrudan o pere bırak.'); sfx('err'); return back(); }
-      if(!me.opened){ setMsg('Ortaya per dizmek için önce elini açmalısın: taşları seçip "Seçilenleri gruba ekle" → "Aç".'); sfx('err'); return back(); }
+      if(!me.opened){ const add=group.slice();
+        flyTo(t.getBoundingClientRect(),()=>{ staged=staged.map(x=>x.filter(id=>!add.includes(id))).filter(x=>x.length); staged.push(add); selected.clear(); sfx('drop'); render(); });
+        return; }
       if(!canPlay){ setMsg('Şu an per koyamazsın: sıra sende değil ya da önce taş çekmelisin.'); sfx('err'); return back(); }
       if(group.length<2){ setMsg('Yeni per için önce birden fazla taş seç, sonra birini ortaya sürükle.'); sfx('err'); return back(); }
       flyTo(t.getBoundingClientRect(),()=>{ send({t:'meld',ids:group}); selected.clear(); render(); });
