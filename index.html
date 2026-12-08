@@ -201,6 +201,29 @@ button.mini{padding:3px 8px;font-size:12px;margin-top:4px}
 .mzone .meld .tile{--tw:clamp(18px,min(1.55vw,3.3vh),28px)}
 .seat.bottom .mzone .meld .tile{--tw:clamp(20px,min(1.8vw,3.8vh),32px)}
 .pen{color:#ff9c9c;font-weight:800;font-size:12px}
+
+/* rakip ıstakaları: karşıdaki arkadan, yandakiler profilden */
+.rkwrap{display:flex;justify-content:center}
+.rk{display:flex;align-items:center;filter:drop-shadow(0 4px 5px rgba(0,0,0,.5))}
+.rk .plank{background:linear-gradient(180deg,#a06a38,#6e4220 60%,#4a2c12);border:1px solid #2e1a08;border-radius:5px;
+  background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 2px,transparent 2px 9px),linear-gradient(180deg,#a06a38,#6e4220 60%,#4a2c12)}
+.rk .tops{display:flex;gap:2px}
+.rk .sl{display:block;background:linear-gradient(180deg,#fffaea,#e4d6ae);border:1px solid #bfae80;border-radius:3px 3px 1px 1px}
+.rk.h{flex-direction:column;gap:0}
+.rk.h .tops{padding:0 8px;margin-bottom:-2px}
+.rk.h .sl{width:11px;height:6px}
+.rk.h .plank{height:20px;min-width:120px;align-self:stretch;box-shadow:inset 0 2px 0 rgba(255,255,255,.18)}
+.rk.v{flex-direction:row;align-self:stretch;align-items:stretch}
+.rk.v .tops{flex-direction:column;justify-content:center;padding:8px 0}
+.rk.v .sl{width:6px;height:11px;border-radius:1px 3px 3px 1px}
+.rk.v .plank{width:18px;min-height:120px;box-shadow:inset 2px 0 0 rgba(255,255,255,.15);
+  background-image:repeating-linear-gradient(180deg,rgba(0,0,0,.08) 0 2px,transparent 2px 9px),linear-gradient(90deg,#a06a38,#6e4220 60%,#4a2c12)}
+.rk.v.L{flex-direction:row-reverse}        /* tahta dışta, taş kenarları masaya bakar */
+.rk.v.R{flex-direction:row}
+.rk.v.L .tops{margin-left:-2px}.rk.v.R .tops{margin-right:-2px}
+.rk.v.L .sl{border-radius:3px 1px 1px 3px}
+.srow{flex:1;min-height:0;display:flex;gap:8px}
+.srow .mzone{flex:1}
 </style>
 </head>
 <body>
@@ -658,8 +681,12 @@ function render(){
     if(isHost&&V.status==='lobby'&&n>1){ const sw=document.createElement('button'); sw.className='alt mini'; sw.textContent='⇄ yer değiş';
       sw.onclick=()=>send({t:'swap',a:k}); h.appendChild(sw); }
     seat.appendChild(h);
-    if(k!==mi0 && V.status!=='lobby'){ const bk=document.createElement('div'); bk.className='backs';
-      for(let i=0;i<p.count;i++){ const t=document.createElement('div'); t.className='back'; bk.appendChild(t); } seat.appendChild(bk); }
+    let rk=null; const side=seatOf[k]==='seatLeft'?'L':seatOf[k]==='seatRight'?'R':'T';
+    if(k!==mi0 && V.status!=='lobby'){ // gerçek masa gibi: karşıdakini arkadan, yandakileri profilden görürüz
+      rk=document.createElement('div'); rk.className='rk '+(side==='T'?'h':'v '+side);
+      const tops=document.createElement('div'); tops.className='tops';
+      for(let i=0;i<p.count;i++){ const t=document.createElement('span'); t.className='sl'; tops.appendChild(t); }
+      const pl=document.createElement('div'); pl.className='plank'; rk.appendChild(tops); rk.appendChild(pl); }
     const z=document.createElement('div'); z.className='mzone'+(k===mi0?' mine':''); z.dataset.owner=k;
     (V.melds||[]).forEach((m,mi)=>{ if(m.owner!==k) return;
       const d=document.createElement('div'); d.className='meld'; d.dataset.k=mi;
@@ -668,7 +695,8 @@ function render(){
       d.onclick=()=>{ if(!selected.size) return setMsg('İşlemek için elinden taş seçip bu pere tıkla ya da taşı pere sürükle.'); send({t:'add',meld:mi,ids:[...selected]}); selected.clear(); };
       z.appendChild(d); });
     if(!z.childElementCount && V.status!=='lobby') z.innerHTML='<span class="hint">'+(k===mi0?(V.players[mi0].opened?'Yeni per için seçtiğin taşları buraya sürükle':'Açtığın perler burada görünecek'):'Henüz per yok')+'</span>';
-    seat.appendChild(z);
+    if(rk&&side!=='T'){ const row=document.createElement('div'); row.className='srow '+side; row.appendChild(rk); row.appendChild(z); seat.appendChild(row); }
+    else { if(rk){ const w=document.createElement('div'); w.className='rkwrap'; w.appendChild(rk); seat.appendChild(w); } seat.appendChild(z); }
   });
   // orta
   $('ind').innerHTML=''; $('okeyT').innerHTML=''; $('sideT').innerHTML='';
