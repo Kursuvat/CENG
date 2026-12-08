@@ -30,7 +30,6 @@ input{font:inherit;padding:8px;border-radius:8px;border:0;width:100%}
 .tile small{font-size:9px;font-weight:600}
 .tile.sel{transform:translateY(-8px);box-shadow:0 0 0 3px #e7c35a}
 .tile.staged{opacity:.35}
-.tile.joker::after{content:"OKEY";position:absolute;bottom:2px;font-size:8px;color:#333}
 .c0{color:#d63030}.c1{color:#c99400}.c2{color:#1f5fd6}.c3{color:#111}.cf{color:#2a8a3a}
 .melds{display:flex;flex-wrap:wrap;gap:8px;min-height:70px;background:#0b3326;border-radius:10px;padding:8px}
 .meld{background:#14503c;border-radius:8px;padding:4px;cursor:pointer}
@@ -224,6 +223,32 @@ button.mini{padding:3px 8px;font-size:12px;margin-top:4px}
 .rk.v.L .sl{border-radius:3px 1px 1px 3px}
 .srow{flex:1;min-height:0;display:flex;gap:8px}
 .srow .mzone{flex:1}
+
+/* ---- masa v3 ---- */
+.table{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)!important;padding:6px!important}
+.seat.left,.seat.right{padding:0}
+.srow{height:100%}
+.srow.R{flex-direction:row-reverse}
+.scol{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:4px}
+.scol .mzone{flex:1}
+.rk.v .plank{min-height:0}
+.rk.v{height:100%}
+.tcenter{display:grid!important;grid-template-columns:1fr auto 1fr;grid-template-rows:auto auto;grid-template-areas:"tl mid tr" "bl mid br";align-items:center;justify-items:center;padding:6px 10px!important;gap:4px 12px!important}
+.cmid{grid-area:mid;display:flex;align-items:center;gap:12px}
+.pile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 8px;border-radius:10px;min-width:96px;transition:all .15s}
+.pile.tl{grid-area:tl;justify-self:start}.pile.tr{grid-area:tr;justify-self:end}.pile.bl{grid-area:bl;justify-self:start}.pile.br{grid-area:br;justify-self:end}
+.plab{font-size:11px;opacity:.85;white-space:nowrap}
+.pcnt{font-size:10px;opacity:.75}
+.stack{position:relative;display:flex}
+.stack .tile{--tw:clamp(22px,min(2vw,4vh),32px)}
+.stack .shadowt{position:absolute;left:0;top:0;opacity:.75}
+.emptyp{width:clamp(22px,min(2vw,4vh),32px);height:calc(clamp(22px,min(2vw,4vh),32px)*1.4);border:2px dashed rgba(231,195,90,.5);border-radius:6px;font-size:9px;display:flex;align-items:center;justify-content:center;text-align:center;color:#f1d27a}
+.pile.bl.can{cursor:pointer;box-shadow:0 0 0 2px #e7c35a,0 0 16px rgba(231,195,90,.5);animation:glow 1.4s ease-in-out infinite}
+.pile.br{border:2px dashed rgba(231,195,90,.35)}
+.pile.br.can{border-color:#e7c35a}
+.pile.br.over{background:rgba(231,195,90,.22);transform:scale(1.06)}
+@keyframes glow{50%{box-shadow:0 0 0 2px #e7c35a,0 0 26px rgba(231,195,90,.85)}}
+.actions .msg{flex:1;min-width:0;padding:6px 10px;font-size:14px;text-align:center;min-height:0}
 </style>
 </head>
 <body>
@@ -261,13 +286,14 @@ button.mini{padding:3px 8px;font-size:12px;margin-top:4px}
         <div class="seat top" id="seatTop"></div>
         <div class="seat left" id="seatLeft"></div>
       <div class="center tcenter">
-          <div class="mini-t">Gösterge<span id="ind"></span></div>
-          <div class="mini-t">Okey<span id="okeyT"></span></div>
-          <button id="btnDraw">Desteden çek (<span id="deckN">0</span>)</button>
-          <div class="mini-t">Soldan<span id="sideT"></span></div>
-          <button id="btnTake" class="alt">Yandaki taşı al</button>
-          <div class="dropzone" id="discardZone">⤵ Atmak için taşı buraya sürükle</div>
-          <div class="msg" id="msg"></div>
+          <div class="pile tl" id="pileTL"></div>
+          <div class="cmid">
+            <div class="mini-t">Gösterge<span id="ind"></span></div>
+            <button id="btnDraw">Desteden çek (<span id="deckN">0</span>)</button>
+          </div>
+          <div class="pile tr" id="pileTR"></div>
+          <div class="pile bl" id="pileBL" title="Soldaki oyuncunun attığı taş: almak için tıkla"></div>
+          <div class="pile br" id="discardZone" title="Atmak için taşı buraya sürükle"></div>
         </div>
         <div class="seat right" id="seatRight"></div>
         <div class="seat bottom" id="seatMe"></div>
@@ -275,7 +301,7 @@ button.mini{padding:3px 8px;font-size:12px;margin-top:4px}
       <div class="staging" id="staging"></div>
       <div class="actions">
         <div class="actions" id="actions"></div>
-        <span class="sep"></span>
+        <div class="msg" id="msg"></div>
         <button class="alt" id="sortRun">Seri diz</button>
         <button class="alt" id="sortPair">Çift diz</button>
       </div>
@@ -546,7 +572,7 @@ function viewFor(i){
   return {
     me:i, code:roomCode, status:S.status, round:S.round, dealer:S.dealer,
     players:S.players.map((p,k)=>({name:p.name,count:p.hand.length,opened:p.opened,openType:p.openType,openScore:p.openScore||null,on:p.on,
-      top:p.discards.length?p.discards[p.discards.length-1]:null})),
+      top:p.discards.length?p.discards[p.discards.length-1]:null,dcount:p.discards.length})),
     hand:S.status==='lobby'?[]:S.players[i].hand.slice(),
     hands:S.status==='end'?S.players.map(p=>p.hand):null,
     melds:S.melds||[], indicator:S.indicator, okey:S.okey, deck:S.deck?S.deck.length:0,
@@ -624,7 +650,6 @@ function tileEl(id,opts={}){
   const t=tileOf(id);
   if(t.f){ d.classList.add('cf'); d.innerHTML='★<small>sahte</small>'; }
   else { d.classList.add('c'+t.c); d.innerHTML=t.v; }
-  if(V&&V.okey&&isJ(id,V.okey)) d.classList.add('joker');
   d.title=t.f?'Sahte okey':COLORS[t.c]+' '+t.v;
   return d;
 }
@@ -677,7 +702,6 @@ function render(){
       (V.status!=='lobby'?(p.opened?'<span class="openinfo">'+(p.openScore?esc(p.openScore)+' ile açtı':'açtı')+'</span>':'<span class="openinfo no">açmadı</span>'):'')+
       '<span class="muted">'+(V.status!=='lobby'?p.count+' taş':'')+(k===V.dealer&&V.status!=='lobby'?' · dağıtan':'')+'</span>'+
       (V.pen[k]?'<span class="pen">Ceza +'+V.pen[k]+'</span>':'');
-    if(p.top!=null){ const at=document.createElement('span'); at.className='muted'; at.textContent='Attığı:'; h.appendChild(at); h.appendChild(tileEl(p.top)); }
     if(isHost&&V.status==='lobby'&&n>1){ const sw=document.createElement('button'); sw.className='alt mini'; sw.textContent='⇄ yer değiş';
       sw.onclick=()=>send({t:'swap',a:k}); h.appendChild(sw); }
     seat.appendChild(h);
@@ -695,20 +719,37 @@ function render(){
       d.onclick=()=>{ if(!selected.size) return setMsg('İşlemek için elinden taş seçip bu pere tıkla ya da taşı pere sürükle.'); send({t:'add',meld:mi,ids:[...selected]}); selected.clear(); };
       z.appendChild(d); });
     if(!z.childElementCount && V.status!=='lobby') z.innerHTML='<span class="hint">'+(k===mi0?(V.players[mi0].opened?'Yeni per için seçtiğin taşları buraya sürükle':'Açtığın perler burada görünecek'):'Henüz per yok')+'</span>';
-    if(rk&&side!=='T'){ const row=document.createElement('div'); row.className='srow '+side; row.appendChild(rk); row.appendChild(z); seat.appendChild(row); }
-    else { if(rk){ const w=document.createElement('div'); w.className='rkwrap'; w.appendChild(rk); seat.appendChild(w); } seat.appendChild(z); }
+    if(rk&&side!=='T'){ seat.removeChild(h); const row=document.createElement('div'); row.className='srow '+side; const col=document.createElement('div'); col.className='scol';
+      col.appendChild(h); col.appendChild(z); row.appendChild(rk); row.appendChild(col); seat.appendChild(row); }
+    else { if(rk){ const w=document.createElement('div'); w.className='rkwrap'; w.appendChild(rk); seat.insertBefore(w,h); } seat.appendChild(z); }
   });
   // orta
-  $('ind').innerHTML=''; $('okeyT').innerHTML=''; $('sideT').innerHTML='';
-  if(V.status!=='lobby'){
-    $('ind').appendChild(tileEl(V.indicator));
-    const ok=V.okey; const od=document.createElement('div'); od.className='tile c'+ok.c; od.textContent=ok.v; $('okeyT').appendChild(od);
-    const lt=V.players[V.left].top; $('sideT').appendChild(tileEl(lt));
-  }
+  $('ind').innerHTML='';
+  if(V.status!=='lobby') $('ind').appendChild(tileEl(V.indicator));
+  // atılan taşlar: herkes kendi sağına atar (ben: sağ alt, soldaki: sol alt, karşıdaki: sol üst, sağdaki: sağ üst)
+  const owner={}; const nn=V.players.length, mm=V.me;
+  owner.discardZone=mm;
+  if(nn===2) owner.pileTL=(mm+1)%2;
+  if(nn===3){ owner.pileBL=(mm+2)%3; owner.pileTR=(mm+1)%3; }
+  if(nn===4){ owner.pileBL=(mm+3)%4; owner.pileTL=(mm+2)%4; owner.pileTR=(mm+1)%4; }
+  ['pileTL','pileTR','pileBL','discardZone'].forEach(id=>{
+    const el=$(id), k=owner[id]; el.innerHTML=''; el.classList.remove('can');
+    const lab=document.createElement('div'); lab.className='plab';
+    if(k==null||V.status==='lobby'){ if(id==='discardZone'&&V.status!=='lobby'){} else { el.style.visibility='hidden'; return; } }
+    el.style.visibility='';
+    const p=V.players[k]; const cnt=p.dcount||0;
+    lab.textContent=k===mm?'Senin attıkların':esc(p.name)+' attı';
+    const st=document.createElement('div'); st.className='stack';
+    for(let i=Math.min(cnt,3)-1;i>0;i--){ const sh=document.createElement('div'); sh.className='tile shadowt'; sh.style.transform='translate('+(i*3)+'px,'+(i*3)+'px)'; st.appendChild(sh); }
+    if(p.top!=null) st.appendChild(tileEl(p.top)); else { const e=document.createElement('div'); e.className='emptyp'; e.textContent=k===mm?'Buraya at':'—'; st.appendChild(e); }
+    el.appendChild(lab); el.appendChild(st);
+    if(cnt>1){ const c=document.createElement('div'); c.className='pcnt'; c.textContent=cnt+' taş'; el.appendChild(c); }
+    if(id==='pileBL' && myTurn && V.phase==='draw' && p.top!=null){ el.classList.add('can'); const h=document.createElement('div'); h.className='pcnt'; h.textContent='↑ almak için tıkla'; el.appendChild(h); }
+    if(id==='discardZone' && myTurn && V.phase==='play'){ el.classList.add('can'); }
+  });
   $('deckN').textContent=V.deck;
   $('btnDraw').disabled=!(myTurn&&V.phase==='draw');
   $('btnDraw').firstChild.textContent=V.status==='play'&&V.deck===0?'Deste bitti, eli kapat (':'Desteden çek (';
-  $('btnTake').disabled=!(myTurn&&V.phase==='draw'&&V.players[V.left].top!=null);
   // açma hazırlığı
   const st=$('staging'); st.innerHTML='';
   const me=V.players[V.me];
@@ -907,7 +948,7 @@ function startDrag(e,id,src,isStaged){
 updMute();
 
 $('btnDraw').onclick=()=>send({t:'draw'});
-$('btnTake').onclick=()=>send({t:'take'});
+$('pileBL').onclick=()=>{ if($('pileBL').classList.contains('can')) send({t:'take'}); };
 function layoutGroups(groups){
   const out=Array(SLOTS).fill(null); let pos=0, half=SLOTS/2;
   const total=groups.reduce((s,g)=>s+g.length,0)+groups.length-1; const gap=total<=SLOTS;
