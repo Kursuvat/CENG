@@ -28,6 +28,10 @@ Oda kurucu lobide kaç el oynanacağını seçer (3 / 5 / 7 / 11 el ya da sını
 
 Oyun tarayıcıda kaydedilir. Oyuncu sayfayı yenilerse otomatik olarak aynı koltuğa geri bağlanır, eli kaybolmaz. Oda kurucu yenilerse oda aynı kodla geri açılır ve oyuncular kendiliğinden yeniden bağlanır. Oyundan tamamen çıkmak için sağ üstteki 🚪 Çık butonu kullanılır.
 
+## Mobil ve tablet
+
+Oyun telefon ve tabletlerde yatay ekranda oynanır. Dik tutulursa "Telefonu yan çevir" ekranı çıkar; ⛶ butonu tam ekrana geçip (destekleyen tarayıcılarda) ekranı yataya kilitler. Küçük ekranlarda skor tablosu (📊) ve sohbet (💬) yandan açılan panellerdedir, okunmamış mesaj sayısı rozetle gösterilir. Taşlar parmakla sürüklenebilir.
+
 ## Arayüz
 
 - **4 taraflı masa:** her oyuncunun ıstakası kendi tarafında durur: karşıdaki arkadan, yandakiler profilden görünür. Herkes attığı taşı gerçek okeydeki gibi kendi sağına atar ve herkes görür; soldaki oyuncunun taşı sol altta, tıklayınca alınır. Ortada sadece gösterge durur, okey taşı gösterilmez. Açılan perler, açan oyuncunun ıstakasının önüne dizilir; isminin yanında kaç puanla (ya da kaç çiftle) açtığı yazar.
