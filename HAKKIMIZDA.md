@@ -20,5 +20,6 @@ Kahvehanedeki 101 masasının havasını tarayıcıya taşıdık. Üyelik yok, r
 - Muhammed Kürşad Topkara
 - Yusuf Enes Atay
 - İlvan Sercan Yılan
+- Ali Alphan Özcan
 
 *Pamukkale Üniversitesi · Bilgisayar Mühendisliği · BMG LAB projesi (2026)*
