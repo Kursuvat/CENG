@@ -249,6 +249,8 @@ button.mini{padding:3px 8px;font-size:12px;margin-top:4px}
 .pile.br.over{background:rgba(231,195,90,.22);transform:scale(1.06)}
 @keyframes glow{50%{box-shadow:0 0 0 2px #e7c35a,0 0 26px rgba(231,195,90,.85)}}
 .actions .msg{flex:1;min-width:0;padding:6px 10px;font-size:14px;text-align:center;min-height:0}
+.dbadge{font-size:10px;font-weight:800;padding:2px 6px;border-radius:8px;white-space:nowrap}
+.dbadge.easy{background:#3f9d5a;color:#fff}.dbadge.normal{background:#c98f1c;color:#fff}.dbadge.hard{background:#b8322c;color:#fff}
 </style>
 </head>
 <body>
@@ -585,7 +587,7 @@ function viewFor(i){
   const n=S.players.length;
   return {
     me:i, code:roomCode, status:S.status, round:S.round, dealer:S.dealer,
-    players:S.players.map((p,k)=>({name:p.name,count:p.hand.length,opened:p.opened,openType:p.openType,openScore:p.openScore||null,on:p.on,
+    players:S.players.map((p,k)=>({diff:p.bot?p.diff:null,name:p.name,count:p.hand.length,opened:p.opened,openType:p.openType,openScore:p.openScore||null,on:p.on,
       top:p.discards.length?p.discards[p.discards.length-1]:null,dcount:p.discards.length})),
     hand:S.status==='lobby'?[]:S.players[i].hand.slice(),
     hands:S.status==='end'?S.players.map(p=>p.hand):null,
@@ -665,8 +667,55 @@ const BOT_CHARS=[
    oIslek:['Bak sen, ceza yemek bana özel değilmiş.'],
    oActi:['Herkes açıyor, bir ben açamıyorum.'],
    oBitti:['Yine bitiremedim, bu taşlarda bir uğursuzluk var.'],
-   laf:['Belim ağrıyor, şu sandalye de rahat değil.','Bu taşlar bana hiç gelmiyor.','Eskiden kahvede oynardık, tadı başkaydı.'] }}
+   laf:['Belim ağrıyor, şu sandalye de rahat değil.','Bu taşlar bana hiç gelmiyor.','Eskiden kahvede oynardık, tadı başkaydı.'] }},
+ {name:'Sevim Abla', lines:{
+   islek:['Ay dur, geri alabilir miyim? Alamıyor muyum? Peki.'], acti:['Açtım kızlar, alkışlar lütfen!'], bitti:['Bitti! Bugün şanslı günümdeyim.'],
+   oIslek:['Aaa işlek attın, ben görmesem kimse görmezdi.'], laf:['Çay demlendi mi acaba?','Bu oyun bitince manikürüme gideceğim.'] }},
+ {name:'Ramazan Enişte', lines:{
+   islek:['Ablanız görmesin bunu, yoksa bütün akşam dinlerim.'], acti:['Enişteniz açtı, kayınçolar dikkat!'], bitti:['Bitirdim! Bu akşam yemek bendeyse bulaşık sizde.'],
+   oIslek:['Yüz bir ceza, yazıyorum ha!'], laf:['Maç kaçta başlıyor?','Bu masa sallanıyor, altına kâğıt koyun.'] }},
+ {name:'Hatice Yenge', lines:{
+   islek:['Ay vallahi görmedim, kusura bakmayın.'], acti:['Açtım, sırada siz varsınız.'], bitti:['Bitirdim, çaylar benden!'],
+   oIslek:['Aman canım, olur öyle şeyler… ama ceza ceza.'], laf:['Dolmalar soğumadan bitirelim bu eli.','Bizim oğlan da okey oynamayı çok sever.'] }},
+ {name:'Kazım Dayı', lines:{
+   islek:['Hööt! Taş elimden kaydı.'], acti:['Dayınız açtı, kenara çekilin.'], bitti:['Dayı dediğin böyle bitirir!'],
+   oIslek:['İşlek mi attın yeğenim? Dayına sormadın mı?'], laf:['Köyde böyle oynamazdık, daha sert oynardık.','Yeğenler, bu el benim.'] }},
+ {name:'Saniye Hala', lines:{
+   islek:['Hala yaşlandı demek, işlek atıyor.'], acti:['Halanız açtı, bakın görün.'], bitti:['Bitti! Halanın duası var üstünde.'],
+   oIslek:['Kızım dikkat etsene, halan yanında.'], laf:['Kaç yaşına geldiniz, hâlâ okeyde yeniliyorsunuz.','Ben size bir şey söyleyeyim mi? Neyse söylemeyeyim.'] }},
+ {name:'Mustafa Dede', lines:{
+   islek:['Gözler eskisi gibi değil evlat.'], acti:['Dedeniz açtı, öğrenin.'], bitti:['Bitti. Seksen yaşında da bitiririm.'],
+   oIslek:['Evlat, acele işe şeytan karışır.'], laf:['Bizim zamanımızda televizyon yoktu, okey vardı.','Biraz yavaş oynayın, dedeniz yetişemiyor.'] }},
+ {name:'Emine Nine', lines:{
+   islek:['Kuzum ben bilmem işlek mişlek.'], acti:['Ay açabildim mi? Açtım!'], bitti:['Ninenin eli bereketli, bitti!'],
+   oIslek:['Kuzum dikkat et, ceza yersin.'], laf:['Acıktınız mı yavrum?','Ayaklarınızı üşütmeyin, terlik giyin.'] }},
+ {name:'Selahattin Enişte', lines:{
+   islek:['Bu bir yatırımdı, ileride anlarsınız.'], acti:['Açtım. Hesap kitap işi bu.'], bitti:['Finansal olarak da bitirdim sizi.'],
+   oIslek:['Yanlış yatırım, yüz bir zarar.'], laf:['Dolar bugün kaç oldu?','Okey matematik işidir, duygu yok.'] }},
+ {name:'Gülizar Abla', lines:{
+   islek:['Ay yine mi ben? Bugün olmuyor.'], acti:['Açtım, kimse karışmasın.'], bitti:['Bitirdim! Gülizar ablanız konuştu.'],
+   oIslek:['Bak bak, işlek attı, ben de bir şey diyorum!'], laf:['Kızlar dizi kaçta başlıyor?','Bu elden sonra mola verelim.'] }},
+ {name:'Temel Dayı', lines:{
+   islek:['Ha uşaklar, işlek attım galiba, haçan bilmeyrum.'], acti:['Açtum! Ha bu da açılur!'], bitti:['Bitirdum! Ha bu Karadeniz işidur!'],
+   oIslek:['Ula ne yaptun, işlek atılur mi?'], laf:['Hamsi yok mi bu masada?','Ha bu taşlar da yağmur gibi yağmayi.'] }},
+ {name:'Şaziye Hala', lines:{
+   islek:['Hiç beklemezdim kendimden.'], acti:['Açtım, söylediğim gibi.'], bitti:['Bitirdim! Biri de çay koysun.'],
+   oIslek:['Ben söyledim, kimse dinlemedi.'], laf:['Annenizin ağzını bilirim ben.','Bu oyunu bana kim öğretti biliyor musunuz?'] }},
+ {name:'Hayri Amca', lines:{
+   islek:['Hayri amcanız da hata yapar evlat.'], acti:['Açtık bakalım, hayırlısı.'], bitti:['Bitti, hayırlı olsun!'],
+   oIslek:['Hayırdır evlat, işlek taş attın?'], laf:['Hayırlı akşamlar herkese.','Sakin olun, oyun bu.'] }},
+ {name:'Melahat Yenge', lines:{
+   islek:['Of, telefona bakarken kaçırdım.'], acti:['Açtım, story atayım mı?'], bitti:['Bitirdim! Bunu herkese anlatacağım.'],
+   oIslek:['İşlek attın, fotoğrafını çektim!'], laf:['Biri bizi çeksin, story atalım.','Kızımın düğününde de okey oynadık.'] }},
+ {name:'Bekir Abi', lines:{
+   islek:['Tamam lan, yazın cezayı, uzatmayın.'], acti:['Açtım, sıradaki gelsin.'], bitti:['Bitti! Bekir abinize saygılar.'],
+   oIslek:['Gençler dikkatli olun, ceza tatlı değil.'], laf:['Arabayı yıkatmam lazım, hızlı oynayalım.','Taşlar bugün dost değil.'] }}
 ];
+// eksik replik türleri için ortak sözler
+const GENERIC_LINES={ okey:['Okeyi mi attım ben? Eyvah…'], aldi:['Bu taş bana lazım.','Ver bakalım şunu.'],
+  oActi:['Hayırlı olsun, güzel açtın.','Açtın ama daha işimiz var.'], oBitti:['Tebrikler, bir dahakine ben bitireceğim.','Helal olsun.'] };
+BOT_CHARS.forEach(c=>{ for(const k in GENERIC_LINES) if(!c.lines[k]) c.lines[k]=GENERIC_LINES[k]; });
+const DIFF_TR={easy:'kolay',normal:'normal',hard:'zor'};
 function pick(a){ return a&&a.length?a[Math.floor(Math.random()*a.length)]:null; }
 function addBot(diff){
   if(!isHost||S.status!=='lobby'||S.players.length>=4) return;
@@ -675,7 +724,7 @@ function addBot(diff){
   const ch=pick(free.length?free:BOT_CHARS);
   S.players.push({pid:'bot-'+Date.now()+Math.random(),name:ch.name,hand:[],opened:false,openType:null,discards:[],on:true,
     bot:new Okey101Bot({difficulty:diff,minOpenScore:101}),diff,lines:ch.lines});
-  S.scores.push(0); addLog(ch.name+' masaya oturdu ('+({easy:'kolay',normal:'normal',hard:'zor'}[diff])+').');
+  S.scores.push(0); addLog(ch.name+' masaya oturdu ('+DIFF_TR[diff]+' bot).');
   hostBroadcast(); botSay(S.players.length-1,pick(['Selamünaleyküm, hayırlı oyunlar.','Hadi bakalım, kim karıştırıyor?','Geldim geldim, başlayalım.']),500);
 }
 function botSay(i,tx,delay){
@@ -790,7 +839,7 @@ function render(){
         inp.title='Takım adı'; inp.onchange=()=>send({t:'teamname',team:t,name:inp.value}); hc.appendChild(inp); });
     }
     if(V.status==='lobby' && V.players.length<4){
-      const sel=document.createElement('select'); sel.innerHTML='<option value="easy">Kolay</option><option value="normal">Normal</option><option value="hard" selected>Zor</option>';
+      const sel=document.createElement('select'); sel.title='Eklenecek botun zorluğu'; sel.innerHTML='<option value="easy">🤖 Kolay bot</option><option value="normal" selected>🤖 Normal bot</option><option value="hard">🤖 Zor bot</option>';
       sel.style.cssText='padding:8px;border-radius:8px';
       const bb=document.createElement('button'); bb.className='alt'; bb.textContent='Bot ekle';
       bb.onclick=()=>addBot(sel.value); hc.appendChild(sel); hc.appendChild(bb);
@@ -807,7 +856,7 @@ function render(){
     const seat=$(seatOf[k]); if(!seat) return;
     if(V.status==='play'&&V.turn===k) seat.classList.add('turn');
     const h=document.createElement('div'); h.className='shead';
-    h.innerHTML='<span class="nm">'+esc(p.name)+(k===mi0?' (sen)':'')+'</span>'+(p.on?'':'<span class="muted">(koptu)</span>')+
+    h.innerHTML='<span class="nm">'+esc(p.name)+(k===mi0?' (sen)':'')+'</span>'+(p.diff?'<span class="dbadge '+p.diff+'">🤖 '+DIFF_TR[p.diff]+'</span>':'')+(p.on?'':'<span class="muted">(koptu)</span>')+
       (V.mode==='team'?'<span class="badge t'+(k%2)+'">'+esc(V.teamNames[k%2])+'</span>':'')+
       (V.status!=='lobby'?(p.opened?'<span class="openinfo">'+(p.openScore?esc(p.openScore)+' ile açtı':'açtı')+'</span>':'<span class="openinfo no">açmadı</span>'):'')+
       '<span class="muted">'+(V.status!=='lobby'?p.count+' taş':'')+(k===V.dealer&&V.status!=='lobby'?' · dağıtan':'')+'</span>'+
@@ -915,7 +964,7 @@ function render(){
   if(V.status==='play'&&!$('msg').dataset.lock) $('msg').textContent=$('msg').dataset.base;
   // skor
   let h='<table><tr><th>Oyuncu</th><th>Toplam</th>'+(V.result?'<th>Bu el</th><th>Ceza</th>':'')+'</tr>';
-  V.players.forEach((p,k)=>{ h+='<tr><td>'+esc(p.name)+(V.mode==='team'?' <span class="badge t'+(k%2)+'">'+esc(V.teamNames[k%2])+'</span>':'')+'</td><td>'+V.scores[k]+'</td>'+
+  V.players.forEach((p,k)=>{ h+='<tr><td>'+esc(p.name)+(p.diff?' <span class="dbadge '+p.diff+'">'+DIFF_TR[p.diff]+'</span>':'')+(V.mode==='team'?' <span class="badge t'+(k%2)+'">'+esc(V.teamNames[k%2])+'</span>':'')+'</td><td>'+V.scores[k]+'</td>'+
     (V.result?'<td>'+(V.result.d[k]>0?'+':'')+V.result.d[k]+'</td><td>'+(V.result.pen&&V.result.pen[k]?'+'+V.result.pen[k]:'-')+'</td>':'')+'</tr>'; });
   h+='</table>';
   if(V.mode==='team'){ const tt=[0,1].map(t=>V.scores.reduce((s,x,k)=>s+(k%2===t?x:0),0));

@@ -58,7 +58,7 @@ Tarayıcıda çalışan, sadece davet koduyla girilebilen çok oyunculu 101 Okey
 
 Lobide oda kurucu zorluk seçip (**Kolay / Normal / Zor**) **Bot ekle**'ye basarak boş koltuklara bot oturtabilir. Ana menüdeki **Botlarla tek başına oyna** ile internet olmadan 3 botla oynanabilir.
 
-Botların kahvehane havasında karakterleri var: **Zekeriya Abi, Hüsnü Amca, Nazmiye Teyze, Cemil Abi, Fadime Teyze, Rıza Amca**. İşlek taş atınca, açınca, eli bitirince ya da başkası hata yapınca sohbete kendi tarzlarında laf atarlar. Gerçek oyun hissi için düşünerek (hamle başına birkaç saniye) oynarlar. Zorluk seviyesi hata yapma, açmayı geciktirme ve ceza riskini görme ihtimallerini belirler; kolay botlar sık sık işlek taş atar.
+Botların kahvehane havasında 20 karakteri var: Zekeriya Abi, Hüsnü Amca, Nazmiye Teyze, Cemil Abi, Fadime Teyze, Rıza Amca, Sevim Abla, Ramazan Enişte, Hatice Yenge, Kazım Dayı, Saniye Hala, Mustafa Dede, Emine Nine, Selahattin Enişte, Gülizar Abla, Temel Dayı, Şaziye Hala, Hayri Amca, Melahat Yenge ve Bekir Abi. Her botun zorluğu (kolay / normal / zor) isminin yanında renkli rozetle görünür. İşlek taş atınca, açınca, eli bitirince ya da başkası hata yapınca sohbete kendi tarzlarında laf atarlar. Gerçek oyun hissi için düşünerek (hamle başına birkaç saniye) oynarlar. Zorluk seviyesi hata yapma, açmayı geciktirme ve ceza riskini görme ihtimallerini belirler; kolay botlar sık sık işlek taş atar.
 
 Bot motoru `okey101-bot.js` dosyasında. `Okey101Bot` sınıfı yandan almaya, açmaya (101 puan ya da 5 çift), işlemeye ve atılacak taşa karar verir. Kullanımı şöyle:
 
