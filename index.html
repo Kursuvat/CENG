@@ -582,7 +582,7 @@ function rulesSummary(r){ r=r||CLASSIC_RULES; if(r.preset==='classic') return 'K
   return 'Kendi kuralı · açma '+r.openMin+' · '+r.pairs+' çift · '+(r.turn?r.turn+' sn':'süresiz')+(r.okeyPen?'':' · okey cezası yok')+(r.islekPen?'':' · işlek cezası yok')+(r.sideMust?'':' · yandan alma serbest'); }
 function freshState(){ return {status:'lobby',players:[{pid:'host',name:myName,tok:myTok,hand:[],opened:false,openType:null,discards:[],on:true}],
   scores:[0],log:[],dealer:0,round:0,mode:'solo',teamNames:['Takım A','Takım B'],pen:[0],seriesLen:0,chat:[],rules:Object.assign({},CLASSIC_RULES)}; }
-function saveHost(){ if(!isHost||!S) return;
+function saveHost(){ if(leaving||!isHost||!S) return;
   const copy=Object.assign({},S,{players:S.players.map(p=>Object.assign({},p,{bot:null,lines:null,isBot:!!p.bot}))});
   LS.set('okeyHost',{room:roomCode,name:myName,t:Date.now(),S:copy}); }
 function restoreBots(st){ st.deadline=0; st.players.forEach(p=>{ if(p.isBot){ p.bot=new Okey101Bot({difficulty:p.diff,minOpenScore:101}); const c=BOT_CHARS.find(c=>c.name===p.name); p.lines=c?c.lines:GENERIC_LINES; } }); }
@@ -650,9 +650,9 @@ function joinRoom(){
         failed:'✗ Ağ engeli: iki cihaz arasında bağlantı kurulamadı (ICE failed). Biri mobil veriye geçip tekrar denesin.',disconnected:'Bağlantı koptu, tekrar deneniyor...'};
       if(m[st]) menuErr(m[st]); });
     const to=setTimeout(()=>{ if(!hostConn.open&&!joinedOnce) menuErr('Bağlantı kurulamadı. Oda kurucunun sayfası açık mı? Okul/yurt ağı engelliyor olabilir, mobil veriyle dene.'); },15000);
-    hostConn.on('open',()=>{ clearTimeout(to); joinTries=0; joinedOnce=true; menuErr(''); startGameScreen(); LS.set('okeyGuest',{room:roomCode,name:myName,t:Date.now()}); });
+    hostConn.on('open',()=>{ if(leaving) return; clearTimeout(to); joinTries=0; joinedOnce=true; menuErr(''); startGameScreen(); LS.set('okeyGuest',{room:roomCode,name:myName,t:Date.now()}); });
     hostConn.on('error',e=>menuErr('Bağlantı hatası: '+(e.type||e)));
-    hostConn.on('data',d=>{ if(d.t==='closed'){ leaving=true; LS.del('okeyGuest'); alert(d.m); try{peer.destroy();}catch(e){} location.href=location.pathname; return; } if(d.t==='err'){ menuErr(d.m); LS.del('okeyGuest'); if(!joinedOnce) alert(d.m); } else if(d.t==='view'){ V=d.v; LS.set('okeyGuest',{room:roomCode,name:myName,t:Date.now()}); render(); } else if(d.t==='msg') setMsg(d.m); });
+    hostConn.on('data',d=>{ if(d.t==='closed'){ leaving=true; LS.del('okeyGuest'); alert(d.m); try{peer.destroy();}catch(e){} location.href=location.pathname; return; } if(d.t==='err'){ menuErr(d.m); LS.del('okeyGuest'); if(!joinedOnce) alert(d.m); } else if(d.t==='view'){ V=d.v; if(!leaving) LS.set('okeyGuest',{room:roomCode,name:myName,t:Date.now()}); render(); } else if(d.t==='msg') setMsg(d.m); });
     hostConn.on('close',()=>{ if(leaving) return; setMsg('Oda ile bağlantı koptu, yeniden bağlanılıyor...'); if(joinTries++<40) setTimeout(go,3000); });
   };
   if(peer&&peer.open) return go();
@@ -673,6 +673,7 @@ function leaveGame(){
   const inGame=V&&V.status!=='lobby';
   if(!confirm('Oyundan çıkmak istiyor musun?'+(isHost?' Oda herkes için kapanır.':(inGame?' Yerine kolay bir bot oturacak.':'')))) return;
   leaving=true; LS.del('okeyHost'); LS.del('okeyGuest');
+  if(isHost&&S) S.status='closed';
   try{
     if(isHost){ Object.values(conns).forEach(c=>{ try{ c.open&&c.send({t:'closed',m:'Oda kurucu oyundan çıktı, oda kapandı.'}); }catch(e){} }); }
     else if(hostConn&&hostConn.open) hostConn.send({t:'leave'});
