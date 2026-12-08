@@ -413,6 +413,26 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 #hostCtl{flex-wrap:wrap!important;gap:6px}
 #hostCtl button{white-space:nowrap}
 .mini.kick{background:linear-gradient(#b8322c,#8e221d);color:#fff;border-color:#ff9c9c55}
+
+/* ---- yazboz kâğıdı ---- */
+#scores{padding:6px!important;background:none!important;border:none!important;box-shadow:none!important}
+.yazboz{position:relative;background:#f7f1dc;color:#1d2a6b;border-radius:4px;padding:8px 10px 10px 34px;
+  font-family:'Segoe Print','Bradley Hand','Comic Sans MS','Chalkboard SE',cursive;transform:rotate(-1.2deg);
+  box-shadow:0 8px 18px rgba(0,0,0,.45),inset 0 0 30px rgba(160,130,60,.18);
+  background-image:linear-gradient(90deg,transparent 26px,#e05a5a 26px,#e05a5a 28px,transparent 28px),repeating-linear-gradient(#f7f1dc 0 23px,#9fb4d8 23px 24px)}
+.yazboz::before{content:"";position:absolute;top:-8px;left:50%;width:70px;height:18px;transform:translateX(-50%) rotate(2deg);background:rgba(255,255,255,.55);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.yb-head{font-weight:700;font-size:16px;color:#a12b2b;margin-bottom:2px;line-height:24px}
+.yazboz table{width:100%;border-collapse:collapse;table-layout:fixed}
+.yazboz th,.yazboz td{border:none!important;padding:0 3px!important;height:24px;line-height:24px;font-size:14px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yazboz th{font-weight:700;color:#1d2a6b;border-bottom:2px solid #1d2a6b!important}
+.yazboz td.yb-r{color:#a12b2b;font-size:12px;width:24px}
+.yazboz th:first-child{width:24px}
+.yazboz td.yb-win{color:#0b7a3b;font-weight:700}
+.yazboz td.yb-bad{color:#b3261e}
+.yazboz tr.yb-tot td{font-weight:800;font-size:16px;border-top:3px double #1d2a6b!important}
+.yazboz td.yb-lead{position:relative}
+.yazboz td.yb-lead::after{content:"";position:absolute;inset:1px 4px;border:2px solid #d22;border-radius:50%;transform:rotate(-6deg)}
+.yb-note{font-size:11px;color:#555;margin-top:4px;line-height:1.3;white-space:normal}
 </style>
 </head>
 <body>
@@ -712,6 +732,7 @@ function endRound(winner, okeyDiscard, deckOut){
   });
   const pen=(S.pen||[]).slice(); d.forEach((x,k)=>{ d[k]+=pen[k]||0; });
   d.forEach((x,k)=>S.scores[k]+=x);
+  S.history=S.history||[]; S.history.push({r:S.round,d:d.slice(),w:winner,deck:!!deckOut});
   S.status='end'; S.result={winner,d,m,pen,deckOut:!!deckOut};
   if(S.seriesLen&&S.round>=S.seriesLen){ S.status='final'; addLog('Seri bitti!'); }
   addLog(winner!=null? S.players[winner].name+' eli bitirdi!' : 'Deste bitti, el kimse bitirmeden sona erdi.');
@@ -772,7 +793,7 @@ function hostHandle(i,msg){
     if(S.status==='play') return;
     
     if(S.status==='end') S.dealer=(S.dealer+1)%S.players.length;
-    if(S.status==='final'){ S.scores=S.scores.map(()=>0); S.round=0; S.dealer=(S.dealer+1)%S.players.length; addLog('Yeni seri başladı!'); }
+    if(S.status==='final'){ S.scores=S.scores.map(()=>0); S.round=0; S.history=[]; S.dealer=(S.dealer+1)%S.players.length; addLog('Yeni seri başladı!'); }
     deal(); return hostBroadcast();
   }
   if(S.status!=='play') return;
@@ -867,7 +888,7 @@ function viewFor(i){
     turn:S.turn, phase:S.phase, taken:S.turn===i?S.taken:null, openedThisTurn:S.openedThisTurn,
     turnLeft:(S.status==='play'&&S.deadline)?Math.max(0,S.deadline-Date.now()):null, turnTotal:RU().turn, rules:RU(),
     scores:S.scores, result:S.result, log:S.log.slice(-12), left:(i-1+n)%n,
-    locked:!!S.locked, chat:S.chat||[], mode:S.mode, teamNames:S.teamNames, pen:S.pen||[], isHostView:S.players[i].pid==='host'
+    history:S.history||[], locked:!!S.locked, chat:S.chat||[], mode:S.mode, teamNames:S.teamNames, pen:S.pen||[], isHostView:S.players[i].pid==='host'
   };
 }
 function hostBroadcast(){
@@ -1250,13 +1271,21 @@ function render(){
   else if(V.status==='play') $('msg').dataset.base=myTurn?(V.phase==='draw'?'Sıra sende: desteden çek ya da yandakini al.':'Aç / işle, sonra bir taş at.'):'Sıra: '+V.players[V.turn].name;
   if(V.status==='play'&&!$('msg').dataset.lock) $('msg').textContent=$('msg').dataset.base;
   // skor
-  let h='<table><tr><th>Oyuncu</th><th>Toplam</th>'+(V.result?'<th>Bu el</th><th>Ceza</th>':'')+'</tr>';
-  V.players.forEach((p,k)=>{ h+='<tr><td>'+esc(p.name)+(p.diff?' <span class="dbadge '+p.diff+'">'+DIFF_TR[p.diff]+'</span>':'')+(V.mode==='team'?' <span class="badge t'+(k%2)+'">'+esc(V.teamNames[k%2])+'</span>':'')+'</td><td>'+V.scores[k]+'</td>'+
-    (V.result?'<td>'+(V.result.d[k]>0?'+':'')+V.result.d[k]+'</td><td>'+(V.result.pen&&V.result.pen[k]?'+'+V.result.pen[k]:'-')+'</td>':'')+'</tr>'; });
-  h+='</table>';
-  if(V.mode==='team'){ const tt=[0,1].map(t=>V.scores.reduce((s,x,k)=>s+(k%2===t?x:0),0));
-    h+='<div class="teams">'+[0,1].map(t=>'<div class="teambox t'+t+'"><b>'+esc(V.teamNames[t])+'</b><span>'+tt[t]+'</span></div>').join('<div class="vs">VS</div>')+'</div>'; }
-  if(V.status==='end') h='<h3>El bitti'+(V.result.deckOut?': deste bitti, kimse bitiremedi':V.result.winner!=null?': '+esc(V.players[V.result.winner].name)+' kazandı'+(V.result.m>1?' (x'+V.result.m+')':''):'')+'</h3><p class="muted">101\'de düşük puan iyidir.</p>'+h;
+  // yazboz kâğıdı (kahvehane puan kâğıdı)
+  const hist=V.history||[], P=V.players, team=V.mode==='team';
+  const cols=team?[0,1]:P.map((p,k)=>k);
+  const colName=c=>team?esc(V.teamNames[c]):esc(P[c].name.split(' ')[0]);
+  const val=(row,c)=>team?row.d.reduce((s,x,k)=>s+(k%2===c?x:0),0):row.d[c];
+  const tot=c=>team?V.scores.reduce((s,x,k)=>s+(k%2===c?x:0),0):V.scores[c];
+  const best=Math.min(...cols.map(tot));
+  let h='<div class="yazboz"><div class="yb-head">✎ Yazboz</div><table><tr><th></th>'+cols.map(c=>'<th>'+colName(c)+'</th>').join('')+'</tr>';
+  if(!hist.length) h+='<tr><td class="yb-r">—</td>'+cols.map(()=>'<td></td>').join('')+'</tr>';
+  hist.forEach(row=>{ h+='<tr><td class="yb-r">'+row.r+'.</td>'+cols.map(c=>{ const v=val(row,c);
+    const win=team?(row.w!=null&&row.w%2===c):(row.w===c);
+    return '<td class="'+(win?'yb-win':'')+(v>=202?' yb-bad':'')+'">'+(v>0?v:v<0?'−'+(-v):'0')+'</td>'; }).join('')+'</tr>'; });
+  h+='<tr class="yb-tot"><td>Σ</td>'+cols.map(c=>{ const t=tot(c); return '<td'+(hist.length&&t===best?' class="yb-lead"':'')+'>'+(t<0?'−'+(-t):t)+'</td>'; }).join('')+'</tr></table>';
+  if(team) h+='<div class="yb-note">'+cols.map(c=>colName(c)+': '+P.filter((p,k)=>k%2===c).map(p=>esc(p.name.split(' ')[0])).join(' & ')).join(' · ')+'</div>';
+  h+='</div>';
   $('scores').innerHTML=h;
   $('log').innerHTML=V.log.map(esc).join('<br>');
   renderChat(); renderOverlay(); animDiff(); soundDiff(); renderHandPts(); syncTimer();
