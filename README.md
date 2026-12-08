@@ -18,7 +18,7 @@ Tarayıcıda çalışan, sadece davet koduyla girilebilen çok oyunculu 101 Okey
 
 ## Istaka
 
-İki katlı, 36 yuvalı ıstaka. Taşları istediğin yuvaya sürükleyebilir, aralarında boşluk bırakabilirsin. "Seri diz" ve "Çift diz" taşları gruplar hâlinde, aralarında boşluk bırakarak dizer.
+İki katlı, 36 yuvalı ıstaka. Taşları gerçek okeydeki gibi elle dizersin: istediğin yuvaya sürükler, aralarında boşluk bırakabilirsin. Istakanın sağında kendi atma yığının durur; taşı oraya sürükleyerek atarsın. Yanındaki sayaç elindeki taşların toplamını ve el şu an bitse kaç yazacağını gösterir (okeyi kendin bulmalısın, taşlar yüz değeriyle sayılır).
 
 ## Seri (arka arkaya maç)
 

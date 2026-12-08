@@ -355,6 +355,31 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
   .phone{font-size:64px;animation:rot 2s ease-in-out infinite}
   @keyframes rot{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 }
+
+/* ıstaka + sağında kendi yığının ve puan sayacı */
+.rackrow{display:flex;gap:10px;align-items:stretch;flex-shrink:0;min-width:0}
+.rackrow .rack{flex:0 0 auto}
+.myside{flex:1;min-width:0;display:flex;gap:10px;align-items:stretch}
+.myside .pile.br{grid-area:auto;justify-self:auto;flex:0 0 auto;justify-content:center;border:2px dashed rgba(231,195,90,.45);
+  background:linear-gradient(160deg,rgba(26,92,67,.85),rgba(11,51,38,.85));border-radius:14px;padding:8px 12px;min-width:110px}
+.myside .pile.br .stack .tile,.myside .emptyp{--tw:clamp(24px,min(2.4vw,5vh),40px)}
+.myside .pile.br .plab{font-size:12px}
+.handpts{flex:1;min-width:120px;max-width:220px;display:flex;flex-direction:column;justify-content:center;gap:3px;border-radius:14px;padding:8px 12px;
+  background:linear-gradient(160deg,rgba(26,92,67,.85),rgba(11,51,38,.85));border:1px solid rgba(201,166,70,.5)}
+.handpts:empty{display:none}
+.hp-t{font-size:12px;opacity:.8}
+.hp-v{font:800 26px Georgia,serif;color:#f1d27a;line-height:1}
+.hp-v small{font:600 12px system-ui;color:#ddd}
+.hp-line{display:flex;justify-content:space-between;gap:6px;font-size:11px;opacity:.9}
+.hp-line b{color:#fff}.hp-line.pen b{color:#ff9c9c}
+@media (max-width:1100px), (max-height:620px){
+  .rackrow{gap:5px}.myside{gap:5px}
+  .myside .pile.br{min-width:64px;padding:3px 5px}
+  .myside .pile.br .stack .tile,.myside .emptyp{--tw:clamp(18px,min(2.2vw,5vh),30px)}
+  .myside .pile.br .plab{font-size:9px}
+  .handpts{min-width:70px;padding:4px 6px}
+  .hp-v{font-size:18px}.hp-t,.hp-line{font-size:9px}
+}
 </style>
 </head>
 <body>
@@ -405,7 +430,6 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
           </div>
           <div class="pile tr" id="pileTR"></div>
           <div class="pile bl" id="pileBL" title="Soldaki oyuncunun attığı taş: almak için tıkla"></div>
-          <div class="pile br" id="discardZone" title="Atmak için taşı buraya sürükle"></div>
         </div>
         <div class="seat right" id="seatRight"></div>
         <div class="seat bottom" id="seatMe"></div>
@@ -414,10 +438,14 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
       <div class="actions">
         <div class="actions" id="actions"></div>
         <div class="msg" id="msg"></div>
-        <button class="alt" id="sortRun">Seri diz</button>
-        <button class="alt" id="sortPair">Çift diz</button>
       </div>
-      <div class="rack" id="rack"></div>
+      <div class="rackrow">
+        <div class="rack" id="rack"></div>
+        <div class="myside">
+          <div class="pile br mine" id="discardZone" title="Atmak için taşı buraya sürükle"></div>
+          <div class="handpts" id="handPts"></div>
+        </div>
+      </div>
     </div>
     <div class="sidebg" id="sideBg"></div>
     <aside class="side" id="side">
@@ -1137,7 +1165,7 @@ function render(){
   if(V.status==='end') h='<h3>El bitti'+(V.result.deckOut?': deste bitti, kimse bitiremedi':V.result.winner!=null?': '+esc(V.players[V.result.winner].name)+' kazandı'+(V.result.m>1?' (x'+V.result.m+')':''):'')+'</h3><p class="muted">101\'de düşük puan iyidir.</p>'+h;
   $('scores').innerHTML=h;
   $('log').innerHTML=V.log.map(esc).join('<br>');
-  renderChat(); renderOverlay(); animDiff(); soundDiff();
+  renderChat(); renderOverlay(); animDiff(); soundDiff(); renderHandPts();
   $('roundInfo').textContent=V.status==='lobby'?'':'El '+V.round+(V.seriesLen?' / '+V.seriesLen:'');
 }
 function setMsgIfEmpty(t){ $('msg').textContent=t; }
@@ -1272,6 +1300,19 @@ function startDrag(e,id,src,isStaged){
 }
 updMute();
 $('leaveBtn').onclick=leaveGame;
+// ---------- Elindeki taşların ceza puanı ----------
+function renderHandPts(){
+  const el=$('handPts'); if(!V||V.status==='lobby'){ el.innerHTML=''; return; }
+  const ok=V.okey, me=V.players[V.me];
+  const sum=V.hand.reduce((s,id)=>s+(tileOf(id).f?ok.v:tileOf(id).v),0); // okeyi kendin bulmalısın: taşlar yüz değeriyle sayılır
+  const pen=(V.pen&&V.pen[V.me])||0;
+  let main, note;
+  if(!me.opened){ main=202; note='Açmadın: el biterse 202 yazar'; }
+  else { main=sum*(me.openType==='pair'?2:1); note=me.openType==='pair'?'Çift açtın: elindekinin 2 katı':'El biterse yazacağın'; }
+  el.innerHTML='<div class="hp-t">Elindeki taşlar</div><div class="hp-v">'+sum+'<small> puan</small></div>'+
+    '<div class="hp-line"><span>'+note+'</span><b>'+main+'</b></div>'+(pen?'<div class="hp-line pen"><span>Ceza</span><b>+'+pen+'</b></div>':'');
+}
+
 // ---------- Mobil: tam ekran, yatay kilit, yan paneller ----------
 function goFull(){
   const el=document.documentElement, rq=el.requestFullscreen||el.webkitRequestFullscreen;
@@ -1374,15 +1415,7 @@ function layoutGroups(groups){
   slots=out; render();
 }
 function handIds(){ return slots.filter(x=>x!=null); }
-$('sortRun').onclick=()=>{ const ok=V.okey, h=handIds(), J=h.filter(id=>isJ(id,ok)), N=h.filter(id=>!isJ(id,ok));
-  const groups=[]; for(let c=0;c<4;c++){ const t=N.filter(id=>effOf(id,ok).c===c).sort((a,b)=>effOf(a,ok).v-effOf(b,ok).v);
-    let cur=[]; t.forEach(id=>{ const v=effOf(id,ok).v; if(cur.length&&v-effOf(cur[cur.length-1],ok).v>1){groups.push(cur);cur=[];} cur.push(id); }); if(cur.length) groups.push(cur); }
-  groups.push(J); layoutGroups(groups); };
-$('sortPair').onclick=()=>{ const ok=V.okey, h=handIds(), J=h.filter(id=>isJ(id,ok)), N=h.filter(id=>!isJ(id,ok));
-  const m=new Map(); N.forEach(id=>{ const e=effOf(id,ok), k=e.v*10+e.c; (m.get(k)||m.set(k,[]).get(k)).push(id); });
-  const keys=[...m.keys()].sort((a,b)=>a-b); const pairs=keys.filter(k=>m.get(k).length>1).map(k=>m.get(k));
-  const singles=keys.filter(k=>m.get(k).length===1).map(k=>m.get(k)[0]);
-  layoutGroups([...pairs, singles, J]); };
+
 tryResume();
 </script>
 </body>
