@@ -20,12 +20,21 @@ Tarayıcıda çalışan, sadece davet koduyla girilebilen çok oyunculu 101 Okey
 
 İki katlı, 36 yuvalı ıstaka. Taşları istediğin yuvaya sürükleyebilir, aralarında boşluk bırakabilirsin. "Seri diz" ve "Çift diz" taşları gruplar hâlinde, aralarında boşluk bırakarak dizer.
 
+## Seri (arka arkaya maç)
+
+Oda kurucu lobide kaç el oynanacağını seçer (3 / 5 / 7 / 11 el ya da sınırsız). Puanlar ellerden ellere toplanır. Her el sonunda puan dökümü ve herkesin elinde kalan taşlar gösterilir; seri bitince en düşük puanlı oyuncu (takımlı modda takım) şampiyon ilan edilir.
+
+## Sayfa yenilenirse (F5)
+
+Oyun tarayıcıda kaydedilir. Oyuncu sayfayı yenilerse otomatik olarak aynı koltuğa geri bağlanır, eli kaybolmaz. Oda kurucu yenilerse oda aynı kodla geri açılır ve oyuncular kendiliğinden yeniden bağlanır. Oyundan tamamen çıkmak için sağ üstteki 🚪 Çık butonu kullanılır.
+
 ## Arayüz
 
 - **4 taraflı masa:** her oyuncunun ıstakası kendi tarafında durur: karşıdaki arkadan, yandakiler profilden görünür. Herkes attığı taşı gerçek okeydeki gibi kendi sağına atar ve herkes görür; soldaki oyuncunun taşı sol altta, tıklayınca alınır. Ortada sadece gösterge durur, okey taşı gösterilmez. Açılan perler, açan oyuncunun ıstakasının önüne dizilir; isminin yanında kaç puanla (ya da kaç çiftle) açtığı yazar.
 - **Tek ekran:** oyun sayfası kaydırma gerektirmeden ekrana sığar; sağda skor, sohbet ve oyun kaydı.
 - **Sohbet:** masadaki herkes yazışabilir (oda kurucu üzerinden iletilir).
 - **Sürükle-bırak:** taşlar ıstakada akıcı şekilde sürüklenir. Pere sürükleyince işlenir, perlerin boş alanına sürükleyince seçili taşlarla yeni per açılır, atma alanına sürükleyince atılır. Ortaya taş koymak ve işlemek için önce elini açmış olmak gerekir.
+- **Animasyonlar:** dağıtımda taşlar desteden ıstakaya uçar, çekilen ve atılan taşlar yerlerine kayarak gider.
 - **Ses efektleri:** taş çekme, atma, sürükleme, per açma, ceza, el sonu ve sohbet sesleri (sağ üstteki 🔊 ile kapatılabilir).
 
 ## Whitelist (davet kodu)
