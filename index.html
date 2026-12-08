@@ -272,8 +272,7 @@ button.mini{padding:3px 8px;font-size:12px;margin-top:4px}
   <input id="joinCode" maxlength="6" placeholder="Oda kodu" style="text-transform:uppercase">
   <p></p>
   <button id="btnJoin" class="alt" style="width:100%">Odaya katıl</button>
-  <div class="divider"></div>
-  <button id="btnSolo" class="alt" style="width:100%">🤖 Botlarla tek başına oyna (internetsiz)</button>
+
   <p class="err" id="menuErr"></p>
 </div>
 
@@ -379,10 +378,10 @@ function randCode(){ const ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(
 
 $('btnHost').onclick=()=>{
   myName=$('name').value.trim(); if(!myName) return menuErr('Önce adını yaz.');
-  if(typeof Peer==='undefined') return menuErr('Bağlantı kütüphanesi yüklenemedi. İnternetini ya da tarayıcı kalkanlarını kontrol et; tek başına oynamak için botlu modu kullan.');
+  if(typeof Peer==='undefined') return startOffline();
   roomCode=randCode(); isHost=true;
   menuErr('Oda kuruluyor...');
-  const hto=setTimeout(()=>{ if(!S) menuErr('Bağlantı sunucusuna ulaşılamadı. Brave kullanıyorsan adres çubuğundaki aslan simgesinden Shields\'ı bu site için kapat ya da başka ağ dene. Tek başına denemek için aşağıdaki botlu modu kullanabilirsin.'); },9000);
+  const hto=setTimeout(()=>{ if(!S){ menuErr(''); startOffline(); } },9000);
   peer=new Peer(PREFIX+roomCode,PEER_OPTS);
   peer.on('disconnected',()=>{ try{peer.reconnect();}catch(e){} });
   peer.on('open',()=>{
@@ -406,16 +405,16 @@ $('btnHost').onclick=()=>{
       hostBroadcast();
     });
   });
-  peer.on('error',e=>{ clearTimeout(hto); if(!S) menuErr('Oda kurulamadı ('+e.type+'). Sayfayı yenileyip tekrar dene ya da botlu modu kullan.'); });
+  peer.on('error',e=>{ clearTimeout(hto); if(!S){ menuErr(''); startOffline(); } });
 };
-$('btnSolo').onclick=()=>{
-  myName=$('name').value.trim()||'Oyuncu'; roomCode='OFFLINE'; isHost=true; peer=null;
+function startOffline(){
+  if(S) return; myName=$('name').value.trim()||'Oyuncu'; roomCode='OFFLINE'; isHost=true; try{peer&&peer.destroy();}catch(e){} peer=null;
   S={status:'lobby',players:[{pid:'host',name:myName,hand:[],opened:false,openType:null,discards:[],on:true}],
      scores:[0],log:[],dealer:0,round:0,mode:'solo',teamNames:['Takım A','Takım B'],pen:[0]};
   startGameScreen();
-  if(typeof Okey101Bot!=='undefined'){ addBot('hard'); addBot('normal'); addBot('easy'); } else hostBroadcast();
-  $('copyLink').style.display='none';
-};
+  hostBroadcast(); $('copyLink').style.display='none';
+  setMsg('Bağlantı sunucusuna ulaşılamadı: oda çevrimdışı açıldı, arkadaşların katılamaz ama bot ekleyip oynayabilirsin.');
+}
 
 $('btnJoin').onclick=()=>{
   myName=$('name').value.trim(); if(!myName) return menuErr('Önce adını yaz.');
@@ -488,6 +487,10 @@ function hostHandle(i,msg){
   if(msg.t==='teamname'){
     if(p.pid!=='host'||S.status!=='lobby') return;
     S.teamNames[msg.team]=String(msg.name||'').slice(0,20)||('Takım '+'AB'[msg.team]); return hostBroadcast();
+  }
+  if(msg.t==='kick'){
+    if(p.pid!=='host'||S.status!=='lobby') return; const t=S.players[msg.a]; if(!t||!t.bot) return;
+    S.players.splice(msg.a,1); S.scores.splice(msg.a,1); addLog(t.name+' masadan kalktı.'); return hostBroadcast();
   }
   if(msg.t==='swap'){
     if(p.pid!=='host'||S.status!=='lobby') return;
@@ -717,11 +720,11 @@ const GENERIC_LINES={ okey:['Okeyi mi attım ben? Eyvah…'], aldi:['Bu taş ban
 BOT_CHARS.forEach(c=>{ for(const k in GENERIC_LINES) if(!c.lines[k]) c.lines[k]=GENERIC_LINES[k]; });
 const DIFF_TR={easy:'kolay',normal:'normal',hard:'zor'};
 function pick(a){ return a&&a.length?a[Math.floor(Math.random()*a.length)]:null; }
-function addBot(diff){
+function addBot(diff,charName){
   if(!isHost||S.status!=='lobby'||S.players.length>=4) return;
   if(typeof Okey101Bot==='undefined') return setMsg('okey101-bot.js yüklenemedi.');
   const used=S.players.map(p=>p.name), free=BOT_CHARS.filter(c=>!used.includes(c.name));
-  const ch=pick(free.length?free:BOT_CHARS);
+  const ch=(charName&&free.find(c=>c.name===charName))||pick(free.length?free:BOT_CHARS);
   S.players.push({pid:'bot-'+Date.now()+Math.random(),name:ch.name,hand:[],opened:false,openType:null,discards:[],on:true,
     bot:new Okey101Bot({difficulty:diff,minOpenScore:101}),diff,lines:ch.lines});
   S.scores.push(0); addLog(ch.name+' masaya oturdu ('+DIFF_TR[diff]+' bot).');
@@ -841,8 +844,12 @@ function render(){
     if(V.status==='lobby' && V.players.length<4){
       const sel=document.createElement('select'); sel.title='Eklenecek botun zorluğu'; sel.innerHTML='<option value="easy">🤖 Kolay bot</option><option value="normal" selected>🤖 Normal bot</option><option value="hard">🤖 Zor bot</option>';
       sel.style.cssText='padding:8px;border-radius:8px';
-      const bb=document.createElement('button'); bb.className='alt'; bb.textContent='Bot ekle';
-      bb.onclick=()=>addBot(sel.value); hc.appendChild(sel); hc.appendChild(bb);
+      const used=V.players.map(p=>p.name);
+      const cs=document.createElement('select'); cs.title='Hangi bot masaya otursun?';
+      cs.innerHTML='<option value="">🎲 Rastgele karakter</option>'+BOT_CHARS.filter(c=>!used.includes(c.name)).map(c=>'<option>'+esc(c.name)+'</option>').join('');
+      [sel,cs].forEach(x=>x.style.cssText='padding:8px;border-radius:8px;max-width:190px');
+      const bb=document.createElement('button'); bb.className='alt'; bb.textContent='+ Bot ekle';
+      bb.onclick=()=>addBot(sel.value,cs.value); hc.appendChild(cs); hc.appendChild(sel); hc.appendChild(bb);
     }
   }
   // masa: koltuklar (ben altta, solumdaki = taş aldığım oyuncu)
@@ -861,6 +868,7 @@ function render(){
       (V.status!=='lobby'?(p.opened?'<span class="openinfo">'+(p.openScore?esc(p.openScore)+' ile açtı':'açtı')+'</span>':'<span class="openinfo no">açmadı</span>'):'')+
       '<span class="muted">'+(V.status!=='lobby'?p.count+' taş':'')+(k===V.dealer&&V.status!=='lobby'?' · dağıtan':'')+'</span>'+
       (V.pen[k]?'<span class="pen">Ceza +'+V.pen[k]+'</span>':'');
+    if(isHost&&V.status==='lobby'&&p.diff){ const rm=document.createElement('button'); rm.className='alt mini'; rm.textContent='✕ kaldır'; rm.onclick=()=>send({t:'kick',a:k}); h.appendChild(rm); }
     if(isHost&&V.status==='lobby'&&n>1){ const sw=document.createElement('button'); sw.className='alt mini'; sw.textContent='⇄ yer değiş';
       sw.onclick=()=>send({t:'swap',a:k}); h.appendChild(sw); }
     seat.appendChild(h);

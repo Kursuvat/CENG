@@ -56,7 +56,7 @@ Tarayıcıda çalışan, sadece davet koduyla girilebilen çok oyunculu 101 Okey
 
 ## Botlar
 
-Lobide oda kurucu zorluk seçip (**Kolay / Normal / Zor**) **Bot ekle**'ye basarak boş koltuklara bot oturtabilir. Ana menüdeki **Botlarla tek başına oyna** ile internet olmadan 3 botla oynanabilir.
+Oda kurulduktan sonra lobide oda kurucu hangi karakterin (ya da rastgele) ve hangi zorlukta (**Kolay / Normal / Zor**) oturacağını seçip **+ Bot ekle**'ye basar; istemediği botu **✕ kaldır** ile masadan kaldırır. Bağlantı sunucusuna ulaşılamazsa oda çevrimdışı açılır ve botlarla oynanabilir.
 
 Botların kahvehane havasında 20 karakteri var: Zekeriya Abi, Hüsnü Amca, Nazmiye Teyze, Cemil Abi, Fadime Teyze, Rıza Amca, Sevim Abla, Ramazan Enişte, Hatice Yenge, Kazım Dayı, Saniye Hala, Mustafa Dede, Emine Nine, Selahattin Enişte, Gülizar Abla, Temel Dayı, Şaziye Hala, Hayri Amca, Melahat Yenge ve Bekir Abi. Her botun zorluğu (kolay / normal / zor) isminin yanında renkli rozetle görünür. İşlek taş atınca, açınca, eli bitirince ya da başkası hata yapınca sohbete kendi tarzlarında laf atarlar. Gerçek oyun hissi için düşünerek (hamle başına birkaç saniye) oynarlar. Zorluk seviyesi hata yapma, açmayı geciktirme ve ceza riskini görme ihtimallerini belirler; kolay botlar sık sık işlek taş atar.
 
