@@ -1412,6 +1412,21 @@ function soundDiff(){
   snap=cur;
 }
 
+// ---------- Istakadaki peri bul ----------
+// Sürüklenen taşın ıstakada (aynı katta, boşluksuz) yan yana duran komşularından o taşı içeren en uzun geçerli peri döndürür.
+function rackPerOf(id, skip){
+  const idx=slots.indexOf(id); if(idx<0||!V) return null;
+  const half=SLOTS/2, row0=idx<half?0:half, row1=row0+half;
+  let a=idx, b=idx;
+  const okSlot=i=>i>=row0&&i<row1&&slots[i]!=null&&!(skip&&skip.has(slots[i]));
+  while(okSlot(a-1)) a--; while(okSlot(b+1)) b++;
+  let best=null;
+  for(let i=a;i<=idx;i++) for(let j=Math.max(idx,i+2);j<=b;j++){
+    const w=slots.slice(i,j+1); if(w.length<3) continue;
+    if(checkMeld(w,V.okey) && (!best||w.length>best.length)) best=w;
+  }
+  return best;
+}
 // ---------- Akıcı sürükleme ----------
 function startDrag(e,id,src,isStaged){
   if(e.button!==undefined&&e.button!==0) return;
@@ -1458,12 +1473,18 @@ function startDrag(e,id,src,isStaged){
       flyTo(t.getBoundingClientRect(),()=>{ send({t:'add',meld:+t.dataset.k,ids:group}); selected.clear(); render(); });
     } else if(t&&t.classList.contains('mzone')){
       if(!t.classList.contains('mine')){ setMsg('Yeni peri sadece kendi önüne açabilirsin. Başkasının perine işlemek için taşı doğrudan o pere bırak.'); sfx('err'); return back(); }
-      if(!me.opened){ const add=group.slice();
-        flyTo(t.getBoundingClientRect(),()=>{ staged=staged.map(x=>x.filter(id=>!add.includes(id))).filter(x=>x.length); staged.push(add); selected.clear(); sfx('drop'); render(); });
+      // seçim yoksa: ıstakada bu taşla yan yana duran geçerli per varsa perin tamamı birlikte gelsin
+      let grp=group, extra=[];
+      if(!selected.size){ const pr=rackPerOf(id, me.opened?null:new Set(staged.flat())); if(pr){ grp=pr; extra=pr.filter(x=>x!==id); } }
+      const rects={}; extra.forEach(x=>{ const el=document.querySelector('#rack .tile[data-id="'+x+'"]'); if(el){ rects[x]=el.getBoundingClientRect(); el.style.visibility='hidden'; } });
+      const teleport=sel=>{ extra.forEach((x,k)=>{ const el=document.querySelector(sel(x)); if(el&&rects[x]) setTimeout(()=>flyTile(el,rects[x],380),k*55); }); };
+      if(!me.opened){ const add=grp.slice();
+        flyTo(t.getBoundingClientRect(),()=>{ staged=staged.map(x=>x.filter(id=>!add.includes(id))).filter(x=>x.length); staged.push(add); selected.clear(); sfx('drop'); render();
+          teleport(x=>'.sgroup .tile[data-id="'+x+'"]'); if(extra.length) sfx('meld'); });
         return; }
-      if(!canPlay){ setMsg('Şu an per koyamazsın: sıra sende değil ya da önce taş çekmelisin.'); sfx('err'); return back(); }
-      if(group.length<2){ setMsg('Yeni per için önce birden fazla taş seç, sonra birini ortaya sürükle.'); sfx('err'); return back(); }
-      flyTo(t.getBoundingClientRect(),()=>{ send({t:'meld',ids:group}); selected.clear(); render(); });
+      if(!canPlay){ extra.forEach(x=>{ const el=document.querySelector('#rack .tile[data-id="'+x+'"]'); if(el) el.style.visibility=''; }); setMsg('Şu an per koyamazsın: sıra sende değil ya da önce taş çekmelisin.'); sfx('err'); return back(); }
+      if(grp.length<2){ setMsg('Yeni per için önce birden fazla taş seç ya da ıstakada dizili bir perin taşını sürükle.'); sfx('err'); return back(); }
+      flyTo(t.getBoundingClientRect(),()=>{ send({t:'meld',ids:grp}); selected.clear(); render(); teleport(x=>'.seat.bottom .meld .tile[data-id="'+x+'"]'); });
     } else if(t&&t.id==='discardZone'){
       if(!canPlay){ setMsg('Taş atmak için sıranın sende olması ve önce taş çekmen gerekir.'); sfx('err'); return back(); }
       dragDiscardAt=Date.now(); flyTo(t.getBoundingClientRect(),()=>{ send({t:'discard',id}); selected.delete(id); render(); });
