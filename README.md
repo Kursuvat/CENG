@@ -22,6 +22,7 @@ Tarayıcıda çalışan, sadece davet koduyla girilebilen çok oyunculu 101 Okey
 
 ## Arayüz
 
+- **4 taraflı masa:** her oyuncunun ıstakası kendi tarafında durur (rakiplerinki kapalı). Açılan perler, açan oyuncunun ıstakasının önüne dizilir; isminin yanında kaç puanla (ya da kaç çiftle) açtığı yazar.
 - **Tek ekran:** oyun sayfası kaydırma gerektirmeden ekrana sığar; sağda skor, sohbet ve oyun kaydı.
 - **Sohbet:** masadaki herkes yazışabilir (oda kurucu üzerinden iletilir).
 - **Sürükle-bırak:** taşlar ıstakada akıcı şekilde sürüklenir. Pere sürükleyince işlenir, perlerin boş alanına sürükleyince seçili taşlarla yeni per açılır, atma alanına sürükleyince atılır. Ortaya taş koymak ve işlemek için önce elini açmış olmak gerekir.

@@ -168,6 +168,39 @@ button.mini{padding:3px 8px;font-size:12px;margin-top:4px}
 .chatform input{padding:7px;font-size:14px}
 .chatform button{padding:6px 10px}
 .log{max-height:80px;overflow:auto;font-size:11px;opacity:.85}
+
+/* ---- 4 taraflı masa ---- */
+.table{flex:1;min-height:0;display:grid;gap:6px;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);
+  grid-template-areas:"left top right" "left mid right" "left me right";
+  background:radial-gradient(ellipse at center,rgba(30,140,90,.35),rgba(0,0,0,.18) 75%);
+  border:2px solid rgba(201,166,70,.55);border-radius:22px;padding:8px;box-shadow:inset 0 0 40px rgba(0,0,0,.45)}
+.seat.top{grid-area:top}.seat.left{grid-area:left}.seat.right{grid-area:right}.seat.bottom{grid-area:me}
+.tcenter{grid-area:mid;flex-wrap:wrap!important;justify-content:center;gap:8px!important;background:rgba(0,0,0,.18);border-radius:14px;padding:6px}
+.tcenter .msg{flex-basis:100%;text-align:center;padding:5px}
+.tcenter .dropzone{padding:6px 8px}
+.seat{display:flex;flex-direction:column;gap:4px;min-height:0;min-width:0;border-radius:14px;padding:4px;transition:box-shadow .2s}
+.seat.turn{box-shadow:0 0 0 2px #e7c35a,0 0 22px rgba(231,195,90,.35)}
+.seat.bottom{flex-direction:column-reverse}
+.shead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;background:linear-gradient(160deg,#1a5c43,#0f3d2c);border:1px solid rgba(201,166,70,.45);border-radius:10px;padding:4px 8px}
+.shead .nm{font-weight:800;font-size:14px}
+.shead .muted{font-size:12px}
+.shead .tile{--tw:20px}
+.openinfo{background:#e7c35a;color:#2a1d00;font-weight:800;font-size:11px;padding:2px 7px;border-radius:9px}
+.openinfo.no{background:rgba(255,255,255,.12);color:#ddd}
+.backs{display:flex;padding:4px 6px 6px;border-radius:7px;min-height:26px;
+  background:linear-gradient(180deg,#8a5a2e,#5e3a1a);border-bottom:4px solid #3a210c;box-shadow:0 3px 6px rgba(0,0,0,.4)}
+.back{width:13px;height:20px;border-radius:3px;margin-right:-3px;background:linear-gradient(135deg,#f6edcf,#d8c99c);border:1px solid #b9a97a;box-shadow:1px 0 0 rgba(0,0,0,.25)}
+.mzone{flex:1;min-height:34px;overflow:auto;display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px;border-radius:10px;padding:4px;
+  background:rgba(0,0,0,.14);border:1px dashed rgba(231,195,90,.18);transition:background .15s}
+.mzone.mine{border-color:rgba(231,195,90,.5)}
+.mzone.over{background:rgba(231,195,90,.16)}
+.mzone .hint{opacity:.45;font-size:12px;margin:auto}
+.mzone .meld{padding:2px 3px}
+.mzone .meld .tile{--tw:clamp(18px,min(1.55vw,3.3vh),28px)}
+.seat.bottom .mzone .meld .tile{--tw:clamp(20px,min(1.8vw,3.8vh),32px)}
+.pen{color:#ff9c9c;font-weight:800;font-size:12px}
 </style>
 </head>
 <body>
@@ -201,19 +234,20 @@ button.mini{padding:3px 8px;font-size:12px;margin-top:4px}
   </div>
   <div class="board">
     <div class="mainc">
-      <div class="opps" id="opps"></div>
-      <div class="center">
-        <div class="mini-t">Gösterge<span id="ind"></span></div>
-        <div class="mini-t">Okey<span id="okeyT"></span></div>
-        <button id="btnDraw">Desteden çek (<span id="deckN">0</span>)</button>
-        <div class="mini-t">Soldan<span id="sideT"></span></div>
-        <button id="btnTake" class="alt">Yandaki taşı al</button>
-        <div class="dropzone" id="discardZone">⤵ Atmak için taşı buraya sürükle</div>
-        <div class="msg" id="msg"></div>
-      </div>
-      <div class="meldsWrap">
-        <div class="mh">Yerdeki perler <span class="muted">· taşı pere sürükle: işle · boş alana sürükle: yeni per (açtıktan sonra)</span></div>
-        <div class="melds" id="melds"></div>
+      <div class="table" id="table">
+        <div class="seat top" id="seatTop"></div>
+        <div class="seat left" id="seatLeft"></div>
+      <div class="center tcenter">
+          <div class="mini-t">Gösterge<span id="ind"></span></div>
+          <div class="mini-t">Okey<span id="okeyT"></span></div>
+          <button id="btnDraw">Desteden çek (<span id="deckN">0</span>)</button>
+          <div class="mini-t">Soldan<span id="sideT"></span></div>
+          <button id="btnTake" class="alt">Yandaki taşı al</button>
+          <div class="dropzone" id="discardZone">⤵ Atmak için taşı buraya sürükle</div>
+          <div class="msg" id="msg"></div>
+        </div>
+        <div class="seat right" id="seatRight"></div>
+        <div class="seat bottom" id="seatMe"></div>
       </div>
       <div class="staging" id="staging"></div>
       <div class="actions">
@@ -351,7 +385,7 @@ function deal(){
   let ii=deck.findIndex(id=>id<104); const ind=deck.splice(ii,1)[0];
   const it=tileOf(ind);
   S.indicator=ind; S.okey={c:it.c, v:it.v%13+1};
-  S.players.forEach((p,k)=>{ p.hand=deck.splice(0, k===S.dealer?22:21); p.opened=false; p.openType=null; p.discards=[]; });
+  S.players.forEach((p,k)=>{ p.hand=deck.splice(0, k===S.dealer?22:21); p.opened=false; p.openType=null; p.openScore=null; p.discards=[]; });
   S.deck=deck; S.melds=[]; S.turn=S.dealer; S.phase='play'; S.taken=null; S.openedThisTurn=false;
   S.status='play'; S.result=null; S.round++; S.pen=Array(n).fill(0); S.lastDiscard=null;
   addLog(S.round+'. el başladı. Dağıtan: '+S.players[S.dealer].name);
@@ -436,13 +470,13 @@ function hostHandle(i,msg){
     if(gs.every(g=>g.length===2)){
       if(!gs.every(g=>isPair(g,ok))) return fail(i,'Çiftlerden biri geçersiz.');
       if(gs.length<5) return fail(i,'Çiftle açmak için en az 5 çift gerekir.');
-      p.openType='pair'; gs.forEach(g=>S.melds.push({owner:i,ids:g,kind:'pair'}));
+      p.openType='pair'; p.openScore=gs.length+' çift'; gs.forEach(g=>S.melds.push({owner:i,ids:g,kind:'pair'}));
       addLog(p.name+' '+gs.length+' çift ile açtı.');
     } else {
       let tot=0;
       for(const g of gs){ const r=checkMeld(g,ok); if(!r) return fail(i,'Perlerden biri geçersiz (çift ile per karıştırılamaz).'); tot+=r.pts; }
       if(tot<101) return fail(i,'Toplam '+tot+' puan. Açmak için en az 101 gerekir.');
-      p.openType='set'; gs.forEach(g=>S.melds.push({owner:i,ids:g,kind:checkMeld(g,ok).kind}));
+      p.openType='set'; p.openScore=tot+' puan'; gs.forEach(g=>S.melds.push({owner:i,ids:g,kind:checkMeld(g,ok).kind}));
       addLog(p.name+' '+tot+' puan ile açtı.');
     }
     remove(all); p.opened=true; S.openedThisTurn=true;
@@ -488,7 +522,7 @@ function viewFor(i){
   const n=S.players.length;
   return {
     me:i, code:roomCode, status:S.status, round:S.round, dealer:S.dealer,
-    players:S.players.map((p,k)=>({name:p.name,count:p.hand.length,opened:p.opened,openType:p.openType,on:p.on,
+    players:S.players.map((p,k)=>({name:p.name,count:p.hand.length,opened:p.opened,openType:p.openType,openScore:p.openScore||null,on:p.on,
       top:p.discards.length?p.discards[p.discards.length-1]:null})),
     hand:S.status==='lobby'?[]:S.players[i].hand.slice(),
     hands:S.status==='end'?S.players.map(p=>p.hand):null,
@@ -604,18 +638,37 @@ function render(){
       bb.onclick=()=>addBot(sel.value); hc.appendChild(sel); hc.appendChild(bb);
     }
   }
-  // rakipler
-  const op=$('opps'); op.innerHTML='';
+  // masa: koltuklar (ben altta, solumdaki = taş aldığım oyuncu)
+  const n=V.players.length, mi0=V.me;
+  const seatOf={}; seatOf[mi0]='seatMe';
+  if(n===2) seatOf[(mi0+1)%2]='seatTop';
+  if(n===3){ seatOf[(mi0+2)%3]='seatLeft'; seatOf[(mi0+1)%3]='seatRight'; }
+  if(n===4){ seatOf[(mi0+3)%4]='seatLeft'; seatOf[(mi0+2)%4]='seatTop'; seatOf[(mi0+1)%4]='seatRight'; }
+  ['seatTop','seatLeft','seatRight','seatMe'].forEach(id=>{ $(id).innerHTML=''; $(id).className='seat '+({seatTop:'top',seatLeft:'left',seatRight:'right',seatMe:'bottom'}[id]); });
   V.players.forEach((p,k)=>{
-    const d=document.createElement('div'); d.className='opp'+(V.status==='play'&&V.turn===k?' turn':'');
-    d.innerHTML='<b>'+esc(p.name)+(k===V.me?' (sen)':'')+'</b>'+(p.on?'':' <span class="muted">(koptu)</span>')+
-      (V.mode==='team'?' <span class="badge t'+(k%2)+'">'+esc(V.teamNames[k%2])+'</span>':'')+
-      '<br><span class="muted">'+p.count+' taş · '+(p.opened?(p.openType==='pair'?'çift açtı':'açtı'):'açmadı')+(k===V.dealer?' · dağıtan':'')+'</span><br>';
-    if(p.top!=null){ d.appendChild(document.createTextNode('Attığı: ')); d.appendChild(tileEl(p.top)); }
-    if(V.pen[k]) { const pe=document.createElement('div'); pe.className='penalty'; pe.textContent='Ceza: +'+V.pen[k]; d.appendChild(pe); }
-    if(isHost&&V.status==='lobby'&&V.players.length>1){ const sw=document.createElement('button'); sw.className='alt mini'; sw.textContent='⇄ sağdakiyle yer değiş';
-      sw.onclick=()=>send({t:'swap',a:k}); d.appendChild(document.createElement('br')); d.appendChild(sw); }
-    op.appendChild(d);
+    const seat=$(seatOf[k]); if(!seat) return;
+    if(V.status==='play'&&V.turn===k) seat.classList.add('turn');
+    const h=document.createElement('div'); h.className='shead';
+    h.innerHTML='<span class="nm">'+esc(p.name)+(k===mi0?' (sen)':'')+'</span>'+(p.on?'':'<span class="muted">(koptu)</span>')+
+      (V.mode==='team'?'<span class="badge t'+(k%2)+'">'+esc(V.teamNames[k%2])+'</span>':'')+
+      (V.status!=='lobby'?(p.opened?'<span class="openinfo">'+(p.openScore?esc(p.openScore)+' ile açtı':'açtı')+'</span>':'<span class="openinfo no">açmadı</span>'):'')+
+      '<span class="muted">'+(V.status!=='lobby'?p.count+' taş':'')+(k===V.dealer&&V.status!=='lobby'?' · dağıtan':'')+'</span>'+
+      (V.pen[k]?'<span class="pen">Ceza +'+V.pen[k]+'</span>':'');
+    if(p.top!=null){ const at=document.createElement('span'); at.className='muted'; at.textContent='Attığı:'; h.appendChild(at); h.appendChild(tileEl(p.top)); }
+    if(isHost&&V.status==='lobby'&&n>1){ const sw=document.createElement('button'); sw.className='alt mini'; sw.textContent='⇄ yer değiş';
+      sw.onclick=()=>send({t:'swap',a:k}); h.appendChild(sw); }
+    seat.appendChild(h);
+    if(k!==mi0 && V.status!=='lobby'){ const bk=document.createElement('div'); bk.className='backs';
+      for(let i=0;i<p.count;i++){ const t=document.createElement('div'); t.className='back'; bk.appendChild(t); } seat.appendChild(bk); }
+    const z=document.createElement('div'); z.className='mzone'+(k===mi0?' mine':''); z.dataset.owner=k;
+    (V.melds||[]).forEach((m,mi)=>{ if(m.owner!==k) return;
+      const d=document.createElement('div'); d.className='meld'; d.dataset.k=mi;
+      if(m.kind==='pair'){ const o=document.createElement('div'); o.className='own'; o.textContent='çift'; d.appendChild(o); }
+      m.ids.forEach(id=>d.appendChild(tileEl(id)));
+      d.onclick=()=>{ if(!selected.size) return setMsg('İşlemek için elinden taş seçip bu pere tıkla ya da taşı pere sürükle.'); send({t:'add',meld:mi,ids:[...selected]}); selected.clear(); };
+      z.appendChild(d); });
+    if(!z.childElementCount && V.status!=='lobby') z.innerHTML='<span class="hint">'+(k===mi0?(V.players[mi0].opened?'Yeni per için seçtiğin taşları buraya sürükle':'Açtığın perler burada görünecek'):'Henüz per yok')+'</span>';
+    seat.appendChild(z);
   });
   // orta
   $('ind').innerHTML=''; $('okeyT').innerHTML=''; $('sideT').innerHTML='';
@@ -628,15 +681,6 @@ function render(){
   $('btnDraw').disabled=!(myTurn&&V.phase==='draw');
   $('btnDraw').firstChild.textContent=V.status==='play'&&V.deck===0?'Deste bitti, eli kapat (':'Desteden çek (';
   $('btnTake').disabled=!(myTurn&&V.phase==='draw'&&V.players[V.left].top!=null);
-  // perler
-  const ml=$('melds'); ml.innerHTML='';
-  (V.melds||[]).forEach((m,k)=>{
-    const d=document.createElement('div'); d.className='meld'; d.dataset.k=k;
-    const own=document.createElement('div'); own.className='own'; own.textContent=V.players[m.owner].name+(m.kind==='pair'?' · çift':'');
-    d.appendChild(own); m.ids.forEach(id=>d.appendChild(tileEl(id)));
-    d.onclick=()=>{ if(!selected.size) return setMsg('İşlemek için önce elinden taş seç.'); send({t:'add',meld:k,ids:[...selected]}); selected.clear(); };
-    ml.appendChild(d);
-  });
   // açma hazırlığı
   const st=$('staging'); st.innerHTML='';
   const me=V.players[V.me];
@@ -785,7 +829,7 @@ function startDrag(e,id,src,isStaged){
   const sx=e.clientX, sy=e.clientY, r0=src.getBoundingClientRect();
   let ghost=null, rot=0, lastX=sx, over=null;
   const findTarget=(x,y)=>{ const el=document.elementFromPoint(x,y); if(!el) return null;
-    return el.closest('.slot')||el.closest('.meld')||el.closest('#discardZone')||el.closest('#melds'); };
+    return el.closest('.slot')||el.closest('.meld')||el.closest('#discardZone')||el.closest('.mzone.mine')||el.closest('.mzone'); };
   const move=ev=>{
     const dx=ev.clientX-sx, dy=ev.clientY-sy;
     if(!ghost){ if(Math.hypot(dx,dy)<6) return;
@@ -819,7 +863,8 @@ function startDrag(e,id,src,isStaged){
       if(!me.opened){ setMsg('İşlemek için önce elini açmalısın (101 puan ya da 5 çift).'); sfx('err'); return back(); }
       if(!canPlay){ setMsg('Şu an işleyemezsin: sıra sende değil ya da önce taş çekmelisin.'); sfx('err'); return back(); }
       flyTo(t.getBoundingClientRect(),()=>{ send({t:'add',meld:+t.dataset.k,ids:group}); selected.clear(); render(); });
-    } else if(t&&t.id==='melds'){
+    } else if(t&&t.classList.contains('mzone')){
+      if(!t.classList.contains('mine')){ setMsg('Yeni peri sadece kendi önüne açabilirsin. Başkasının perine işlemek için taşı doğrudan o pere bırak.'); sfx('err'); return back(); }
       if(!me.opened){ setMsg('Ortaya per dizmek için önce elini açmalısın: taşları seçip "Seçilenleri gruba ekle" → "Aç".'); sfx('err'); return back(); }
       if(!canPlay){ setMsg('Şu an per koyamazsın: sıra sende değil ya da önce taş çekmelisin.'); sfx('err'); return back(); }
       if(group.length<2){ setMsg('Yeni per için önce birden fazla taş seç, sonra birini ortaya sürükle.'); sfx('err'); return back(); }
