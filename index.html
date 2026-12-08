@@ -767,6 +767,7 @@ function endRound(winner, okeyDiscard, deckOut){
 
 function hostHandle(i,msg){
   const p=S.players[i], ok=S.okey;
+  if(msg.t==='autosort'){ if(p.pid!=='host'||S.status!=='lobby') return; S.autoSort=!!msg.on; addLog('Seri diz / Çift diz butonları: '+(S.autoSort?'açık':'kapalı')); return hostBroadcast(); }
   if(msg.t==='lock'){ if(p.pid!=='host') return; S.locked=!!msg.on; addLog(S.locked?'🔒 Oda kilitlendi, yeni oyuncu giremez.':'🔓 Odanın kilidi açıldı.'); return hostBroadcast(); }
   if(msg.t==='kickp'){
     if(p.pid!=='host') return; const k=msg.a, t=S.players[k]; if(!t||t.bot||t.pid==='host') return;
@@ -918,7 +919,7 @@ function viewFor(i){
     turn:S.turn, phase:S.phase, taken:S.turn===i?S.taken:null, openedThisTurn:S.openedThisTurn,
     turnLeft:(S.status==='play'&&S.deadline)?Math.max(0,S.deadline-Date.now()):null, turnTotal:RU().turn, rules:RU(),
     scores:S.scores, result:S.result, log:S.log.slice(-12), left:(i-1+n)%n,
-    history:S.history||[], locked:!!S.locked, chat:S.chat||[], mode:S.mode, teamNames:S.teamNames, pen:S.pen||[], isHostView:S.players[i].pid==='host'
+    history:S.history||[], autoSort:!!S.autoSort, locked:!!S.locked, chat:S.chat||[], mode:S.mode, teamNames:S.teamNames, pen:S.pen||[], isHostView:S.players[i].pid==='host'
   };
 }
 function hostBroadcast(){
@@ -1164,6 +1165,8 @@ function render(){
       ss.innerHTML=[[0,'♾ Seri: sınırsız'],[3,'Seri: 3 el'],[5,'Seri: 5 el'],[7,'Seri: 7 el'],[11,'Seri: 11 el']].map(([v,t])=>'<option value="'+v+'"'+(V.seriesLen===v?' selected':'')+'>'+t+'</option>').join('');
       ss.onchange=()=>send({t:'series',n:+ss.value}); hc.appendChild(ss);
     }
+    if(V.status==='lobby'){ const as=document.createElement('button'); as.className=V.autoSort?'':'alt'; as.textContent=V.autoSort?'🧮 Dizme butonları: Açık':'🧮 Dizme butonları: Kapalı';
+      as.title='Seri diz ve Çift diz butonları oyunda görünsün mü?'; as.onclick=()=>send({t:'autosort',on:!V.autoSort}); hc.appendChild(as); }
     if(V.status==='lobby'){ const lk=document.createElement('button'); lk.className=V.locked?'':'alt'; lk.textContent=V.locked?'🔒 Oda kilitli':'🔓 Odayı kilitle';
       lk.title='Kilitliyken yeni kimse giremez; bağlantısı kopanlar geri dönebilir.'; lk.onclick=()=>send({t:'lock',on:!V.locked}); hc.appendChild(lk); }
     if(V.status==='lobby'){ const rb=document.createElement('button'); rb.className='alt'; rb.textContent='⚙ Oda kuralları'; rb.onclick=openRules; hc.appendChild(rb); }
@@ -1287,6 +1290,15 @@ function render(){
     btn('Seçilenleri yere koy',()=>{ send({t:'meld',ids:[...selected]}); selected.clear(); },!(canPlay&&selected.size>=2),true);
   }
   if(canPlay&&V.taken!=null&&V.hand.includes(V.taken)) btn('Yandan aldığımı geri bırak',()=>send({t:'untake'}),false,true);
+  if(V.autoSort){
+    btn('Seri diz',()=>{ const ok=V.okey, h=handIds(), J=h.filter(id=>isJ(id,ok)), N=h.filter(id=>!isJ(id,ok)); const groups=[];
+      for(let c=0;c<4;c++){ const t=N.filter(id=>effOf(id,ok).c===c).sort((a,b)=>effOf(a,ok).v-effOf(b,ok).v); let cur=[];
+        t.forEach(id=>{ const v=effOf(id,ok).v; if(cur.length&&v-effOf(cur[cur.length-1],ok).v>1){groups.push(cur);cur=[];} cur.push(id); }); if(cur.length) groups.push(cur); }
+      groups.push(J); layoutGroups(groups); sfx('drop'); },false,true);
+    btn('Çift diz',()=>{ const ok=V.okey, h=handIds(), J=h.filter(id=>isJ(id,ok)), N=h.filter(id=>!isJ(id,ok)); const m=new Map();
+      N.forEach(id=>{ const e=effOf(id,ok), k=e.v*10+e.c; (m.get(k)||m.set(k,[]).get(k)).push(id); });
+      const keys=[...m.keys()].sort((a,b)=>a-b); layoutGroups([...keys.filter(k=>m.get(k).length>1).map(k=>m.get(k)), keys.filter(k=>m.get(k).length===1).map(k=>m.get(k)[0]), J]); sfx('drop'); },false,true);
+  }
   btn('Seçili taşı at',()=>{ if(selected.size!==1) return setMsg('Atmak için tek taş seç.'); send({t:'discard',id:[...selected][0]}); selected.clear(); },!(canPlay&&selected.size===1));
   // ıstaka
   const rk=$('rack'); rk.innerHTML='';
