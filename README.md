@@ -11,6 +11,15 @@ Tarayıcıda çalışan, sadece davet koduyla girilebilen çok oyunculu 101 Okey
 3. Arkadaşların linke tıklayıp adını yazınca odaya katılır.
 4. Oda kurucu **Şimdi başlat** ile oyunu açar. 4 kişiyi beklemek zorunlu değil, tek başına da başlatıp oyunu inceleyebilirsin.
 
+## Oyun modları
+
+- **Bireysel:** herkes kendi puanını toplar.
+- **Takımlı (eşli):** karşılıklı oturanlar takımdır (1-3 ve 2-4). Oda kuran lobide takım adlarını belirler ve "yer değiş" ile oyuncuları takımlara dağıtır. Takım puanı, iki oyuncunun puanlarının toplamıdır. 4 oyuncu gerekir, eksik yerlere bot eklenebilir.
+
+## Istaka
+
+İki katlı, 36 yuvalı ıstaka. Taşları istediğin yuvaya sürükleyebilir, aralarında boşluk bırakabilirsin. "Seri diz" ve "Çift diz" taşları gruplar hâlinde, aralarında boşluk bırakarak dizer.
+
 ## Whitelist (davet kodu)
 
 - Hesap açma yok. Her odanın 6 haneli rastgele bir kodu var, kodu bilmeyen giremez.
@@ -26,6 +35,8 @@ Tarayıcıda çalışan, sadece davet koduyla girilebilen çok oyunculu 101 Okey
 - Per: aynı renkte ardışık en az 3 taş (12-13-1 geçerli) ya da aynı sayıda farklı renklerden 3–4 taş.
 - Açılan elde taş işlenemez. Çiftle açan sadece çift koyabilir. Çiftlere taş işlenmez.
 - Yandan alınan taş o elde açarak ya da işleyerek kullanılmak zorundadır.
+- **Cezalar (+101):** okey atmak; yerdeki bir pere işlenebilecek taşı (işlek taş) atmak. Eli bitiren son atış hariç.
+- **Deste bitince:** sıradaki oyuncu yandaki taşı yine alabilir ama hemen kullanmalıdır (kullanamazsa geri bırakabilir). Desteden çekmeye basarsa el kimse bitirmeden kapanır: sadece elinde okey kalan 101 yazar, cezalar eklenir.
 - Puanlama: bitiren −101 alır. Açmayan +202, açan elindeki taşların toplamını yazar (elde kalan okey 101 sayılır). Okeyi atarak ya da çiftle açıp bitirirsen puanlar ×2 olur. Çiftle açıp kaybeden de ×2 ceza alır. Deste biterse el kazanansız kapanır. En düşük puan kazanır.
 
 ## Teknik
