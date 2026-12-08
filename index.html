@@ -1499,7 +1499,12 @@ setInterval(()=>{
 },300);
 // ---------- Sıra süresi göstergesi ----------
 let turnEndLocal=0, turnTotalMs=0, lastTick=-1;
-function syncTimer(){ if(V&&V.status==='play'&&V.turnLeft!=null&&V.turnLeft>0){ turnEndLocal=Date.now()+V.turnLeft; turnTotalMs=(V.turnTotal||30)*1000; } else turnEndLocal=0; }
+let syncedView=null;
+// Süre sadece oyundan YENİ bir görünüm geldiğinde ayarlanır; taş dizmek gibi yerel yeniden çizimler süreye dokunmaz.
+function syncTimer(){
+  if(V===syncedView) return; syncedView=V;
+  if(V&&V.status==='play'&&V.turnLeft!=null&&V.turnLeft>0){ turnEndLocal=Date.now()+V.turnLeft; turnTotalMs=(V.turnTotal||30)*1000; } else turnEndLocal=0;
+}
 setInterval(()=>{
   const seat=document.querySelector('.seat.turn .shead'); document.querySelectorAll('.tring').forEach(e=>{ if(!seat||!seat.contains(e)) e.remove(); });
   if(!turnEndLocal||!seat||!V||V.status!=='play'){ $('myTimer').style.display='none'; return; }
