@@ -412,6 +412,7 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 #game .top{flex-wrap:wrap;row-gap:4px}
 #hostCtl{flex-wrap:wrap!important;gap:6px}
 #hostCtl button{white-space:nowrap}
+.mini.kick{background:linear-gradient(#b8322c,#8e221d);color:#fff;border-color:#ff9c9c55}
 </style>
 </head>
 <body>
@@ -573,10 +574,13 @@ function onGuestConn(conn){
   watchIce(conn,st=>{ if(st==='failed'&&S){ addLog('✗ '+nm+' ağ engeli yüzünden bağlanamadı (ICE failed).'); hostBroadcast(); } });
   conn.on('open',()=>{
     const md=conn.metadata||{}, name=(md.name||'Oyuncu').slice(0,16);
+    if(md.tok&&(S.banned||[]).includes(md.tok)){ conn.send({t:'err',m:'Bu odadan çıkarıldın, tekrar giremezsin.'}); setTimeout(()=>conn.close(),300); return; }
     let back=md.tok?S.players.findIndex(p=>p.tok===md.tok&&!p.bot&&p.pid!=='host'):-1;
     if(back<0) back=S.players.findIndex(p=>p.name===name && !p.on && !p.bot && p.pid!=='host');
     if(back>=0){ const old=S.players[back].pid; if(conns[old]&&conns[old]!==conn){ try{conns[old].close();}catch(e){} delete conns[old]; }
       S.players[back].pid=conn.peer; S.players[back].on=true; S.players[back].tok=md.tok||S.players[back].tok; addLog(S.players[back].name+' masaya geri döndü.'); }
+    else if(md.tok&&(S.banned||[]).includes(md.tok)){ conn.send({t:'err',m:'Bu odadan çıkarıldın, tekrar giremezsin.'}); setTimeout(()=>conn.close(),300); return; }
+    else if(S.locked){ conn.send({t:'err',m:'Oda kilitli, yeni oyuncu alınmıyor.'}); setTimeout(()=>conn.close(),300); return; }
     else if(S.status!=='lobby'){ conn.send({t:'err',m:'Oyun başladı, yeni oyuncu alınmıyor.'}); setTimeout(()=>conn.close(),300); return; }
     else if(S.players.length>=4){ conn.send({t:'err',m:'Oda dolu (4 kişi).'}); setTimeout(()=>conn.close(),300); return; }
     else { S.players.push({pid:conn.peer,name,tok:md.tok,hand:[],opened:false,openType:null,discards:[],on:true}); S.scores.push(0); addLog(name+' masaya oturdu.'); }
@@ -661,6 +665,17 @@ function tryResume(){
   if(fresh(g) && typeof Peer!=='undefined'){ myName=g.name; roomCode=g.room; $('name').value=myName; menuErr('Oyuna geri dönülüyor...'); joinTries=1; joinRoom(); }
 }
 
+// Bir oyuncu masadan ayrılınca: lobide koltuk boşalır, oyunda yerine kolay kahvehane botu oturur
+function seatOut(i,msg){
+  const p=S.players[i];
+  if(S.status==='lobby'){ S.players.splice(i,1); S.scores.splice(i,1); addLog(msg+'.'); return hostBroadcast(); }
+  const used=S.players.map(x=>x.name), free=BOT_CHARS.filter(c=>!used.includes(c.name)), ch=pick(free.length?free:BOT_CHARS);
+  Object.assign(p,{pid:'bot-'+Date.now()+Math.random(),tok:null,on:true,name:ch.name,diff:'easy',lines:ch.lines,
+    bot:new Okey101Bot({difficulty:'easy',minOpenScore:RU().openMin})});
+  addLog(msg+', yerine '+ch.name+' (kolay bot) oturdu.');
+  botSay(i,pick(['Ben devralıyorum, merak etmeyin.','Kalktı mı? Tamam, ben oturayım.','Bu el bende artık!']),800);
+  return hostBroadcast();
+}
 function hostIdx(){ return S.players.findIndex(p=>p.pid==='host'); }
 function send(msg){ if(isHost) hostHandle(hostIdx(),msg); else hostConn && hostConn.send(msg); }
 
@@ -705,17 +720,18 @@ function endRound(winner, okeyDiscard, deckOut){
 
 function hostHandle(i,msg){
   const p=S.players[i], ok=S.okey;
+  if(msg.t==='lock'){ if(p.pid!=='host') return; S.locked=!!msg.on; addLog(S.locked?'🔒 Oda kilitlendi, yeni oyuncu giremez.':'🔓 Odanın kilidi açıldı.'); return hostBroadcast(); }
+  if(msg.t==='kickp'){
+    if(p.pid!=='host') return; const k=msg.a, t=S.players[k]; if(!t||t.bot||t.pid==='host') return;
+    S.banned=S.banned||[]; if(t.tok) S.banned.push(t.tok);
+    const c=conns[t.pid]; try{ c&&c.open&&c.send({t:'closed',m:'Oda kurucu seni masadan çıkardı.'}); }catch(e){}
+    delete conns[t.pid]; setTimeout(()=>{ try{c&&c.close();}catch(e){} },400);
+    return seatOut(k,'⛔ '+t.name+' oda kurucu tarafından çıkarıldı');
+  }
   if(msg.t==='leave'){
     if(p.pid==='host'||p.bot) return;
     const c=conns[p.pid]; delete conns[p.pid]; setTimeout(()=>{ try{c&&c.close();}catch(e){} },300);
-    if(S.status==='lobby'){ S.players.splice(i,1); S.scores.splice(i,1); addLog(p.name+' masadan kalktı.'); return hostBroadcast(); }
-    const used=S.players.map(x=>x.name), free=BOT_CHARS.filter(c=>!used.includes(c.name)), ch=pick(free.length?free:BOT_CHARS);
-    const old=p.name;
-    Object.assign(p,{pid:'bot-'+Date.now()+Math.random(),tok:null,on:true,name:ch.name,diff:'easy',lines:ch.lines,
-      bot:new Okey101Bot({difficulty:'easy',minOpenScore:RU().openMin})});
-    addLog('🚪 '+old+' oyundan çıktı, yerine '+ch.name+' (kolay bot) oturdu.');
-    botSay(i,pick(['Ben devralıyorum, merak etmeyin.','Kalktı mı? Tamam, ben oturayım.','Bu el bende artık!']),800);
-    return hostBroadcast();
+    return seatOut(i,'🚪 '+p.name+' oyundan çıktı');
   }
   if(msg.t==='chat'){
     const tx=String(msg.text||'').trim().slice(0,200); if(!tx) return;
@@ -851,7 +867,7 @@ function viewFor(i){
     turn:S.turn, phase:S.phase, taken:S.turn===i?S.taken:null, openedThisTurn:S.openedThisTurn,
     turnLeft:(S.status==='play'&&S.deadline)?Math.max(0,S.deadline-Date.now()):null, turnTotal:RU().turn, rules:RU(),
     scores:S.scores, result:S.result, log:S.log.slice(-12), left:(i-1+n)%n,
-    chat:S.chat||[], mode:S.mode, teamNames:S.teamNames, pen:S.pen||[], isHostView:S.players[i].pid==='host'
+    locked:!!S.locked, chat:S.chat||[], mode:S.mode, teamNames:S.teamNames, pen:S.pen||[], isHostView:S.players[i].pid==='host'
   };
 }
 function hostBroadcast(){
@@ -1097,6 +1113,8 @@ function render(){
       ss.innerHTML=[[0,'♾ Seri: sınırsız'],[3,'Seri: 3 el'],[5,'Seri: 5 el'],[7,'Seri: 7 el'],[11,'Seri: 11 el']].map(([v,t])=>'<option value="'+v+'"'+(V.seriesLen===v?' selected':'')+'>'+t+'</option>').join('');
       ss.onchange=()=>send({t:'series',n:+ss.value}); hc.appendChild(ss);
     }
+    if(V.status==='lobby'){ const lk=document.createElement('button'); lk.className=V.locked?'':'alt'; lk.textContent=V.locked?'🔒 Oda kilitli':'🔓 Odayı kilitle';
+      lk.title='Kilitliyken yeni kimse giremez; bağlantısı kopanlar geri dönebilir.'; lk.onclick=()=>send({t:'lock',on:!V.locked}); hc.appendChild(lk); }
     if(V.status==='lobby'){ const rb=document.createElement('button'); rb.className='alt'; rb.textContent='⚙ Oda kuralları'; rb.onclick=openRules; hc.appendChild(rb); }
     if(V.status==='lobby' && V.mode==='team'){
       [0,1].forEach(t=>{ const inp=document.createElement('input'); inp.value=V.teamNames[t]; inp.maxLength=20; inp.className='teamin t'+t;
@@ -1130,6 +1148,8 @@ function render(){
       (V.status!=='lobby'?(p.opened?'<span class="openinfo">'+(p.openScore?esc(p.openScore)+' ile açtı':'açtı')+'</span>':'<span class="openinfo no">açmadı</span>'):'')+
       '<span class="muted">'+(V.status!=='lobby'?p.count+' taş':'')+(k===V.dealer&&V.status!=='lobby'?' · dağıtan':'')+'</span>'+
       (V.pen[k]?'<span class="pen">Ceza +'+V.pen[k]+'</span>':'');
+    if(isHost&&!p.diff&&k!==V.me){ const kb=document.createElement('button'); kb.className='alt mini kick'; kb.textContent='⛔ Çıkar';
+      kb.onclick=()=>{ if(confirm(p.name+' masadan çıkarılsın mı?'+(V.status!=='lobby'?' Yerine kolay bir bot oturacak.':'')+' Bu odaya tekrar giremeyecek.')) send({t:'kickp',a:k}); }; h.appendChild(kb); }
     if(isHost&&V.status==='lobby'&&p.diff){ const rm=document.createElement('button'); rm.className='alt mini'; rm.textContent='✕ kaldır'; rm.onclick=()=>send({t:'kick',a:k}); h.appendChild(rm); }
     if(isHost&&V.status==='lobby'&&n>1){ const sw=document.createElement('button'); sw.className='alt mini'; sw.textContent='⇄ yer değiş';
       sw.onclick=()=>send({t:'swap',a:k}); h.appendChild(sw); }
