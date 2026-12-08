@@ -469,6 +469,7 @@ function endRound(winner, okeyDiscard, deckOut){
   d.forEach((x,k)=>S.scores[k]+=x);
   S.status='end'; S.result={winner,d,m,pen,deckOut:!!deckOut};
   addLog(winner!=null? S.players[winner].name+' eli bitirdi!' : 'Deste bitti, el kimse bitirmeden sona erdi.');
+  if(winner!=null) botEvent('bitti',winner);
 }
 
 function hostHandle(i,msg){
@@ -541,6 +542,7 @@ function hostHandle(i,msg){
       addLog(p.name+' '+tot+' puan ile açtı.');
     }
     remove(all); p.opened=true; S.openedThisTurn=true;
+    if(!p.bot) botEvent('acti',i);
   }
   else if(msg.t==='meld'){
     if(S.phase!=='play') return fail(i,'Önce taş çek.');
@@ -570,8 +572,8 @@ function hostHandle(i,msg){
       return fail(i,'Yandan aldığın taşı bu elde açarak veya işleyerek kullanmalısın.');
     remove([id]); p.discards.push(id);
     if(p.hand.length>0){
-      if(isJ(id,ok)){ S.pen[i]+=101; addLog('⚠ '+p.name+' okey attı: +101 ceza'); }
-      else if(S.melds.some(m=>m.kind!=='pair'&&checkMeld(m.ids.concat([id]),ok))){ S.pen[i]+=101; addLog('⚠ '+p.name+' işlek taş attı: +101 ceza'); }
+      if(isJ(id,ok)){ S.pen[i]+=101; addLog('⚠ '+p.name+' okey attı: +101 ceza'); botEvent('okey',i); }
+      else if(S.melds.some(m=>m.kind!=='pair'&&checkMeld(m.ids.concat([id]),ok))){ S.pen[i]+=101; addLog('⚠ '+p.name+' işlek taş attı: +101 ceza'); botEvent('islek',i); }
     }
     if(p.hand.length===0){ if(!p.opened){ /* teorik olarak olmaz */ } endRound(i,isJ(id,ok)); return hostBroadcast(); }
     nextTurn();
@@ -601,55 +603,151 @@ function hostBroadcast(){
 // ---------- Botlar (okey101-bot.js) ----------
 const BOT_COLORS=['red','yellow','blue','black'];
 let botTimer=null, botBusy=false;
+// Zorluk: düşük = daha çok hata. (side: yandan almayı pas geçme, open: açabiliyorsa açma ihtimali, mistake: saçma taş atma, avoid: cezalı taştan kaçınma)
+const BOT_LEVEL={ easy:{side:.65,open:.5,mistake:.35,avoid:.3,keepJ:.7}, normal:{side:.35,open:.75,mistake:.15,avoid:.65,keepJ:.9}, hard:{side:.15,open:.92,mistake:.06,avoid:.9,keepJ:.98} };
+const BOT_CHARS=[
+ {name:'Zekeriya Abi', lines:{
+   islek:['Hay aksi, işlek mi attım ben? Çay ocağına bakarken kaçırdım valla.','Tamam tamam, yazın cezayı, Zekeriya abiniz de insan.'],
+   okey:['Okeyi attım dimi? Gözlüğü evde unuttum oğlum.'],
+   acti:['Açtım, kahveden kalkan oyunu böyle oynar!','Yazın bakalım, Zekeriya abi açtı!'],
+   bitti:['Bitti! Kahve benden değil, sizden.','Oğlum otuz senedir oynuyorum, ne bekliyordunuz?'],
+   aldi:['O taş benimdir, gel bakalım.'],
+   oIslek:['Hah! İşlek attı, yaz yüz bir!','Ooo, işlek taş! Bunu da gördük.'],
+   oActi:['Aferin, açtın ama daha bitmedi.'],
+   oBitti:['Şans, şans… Bir dahakine görürsün.'],
+   laf:['Çaylar nerde kaldı ya?','Taşlar bugün küsmüş bana.','Hadi hadi, sıra kimde, uyumayın.'] }},
+ {name:'Hüsnü Amca', lines:{
+   islek:['Eyvah… Eskiden böyle hatalar yapmazdım.','Ceza da ceza, ne yapalım evladım.'],
+   okey:['Bu okey miydi? Hiç anlamadım valla.'],
+   acti:['Yavaş yavaş, ama açtım işte.','Amcanız daha ölmedi!'],
+   bitti:['Bitirdim evlatlar, gençler öğrenin.','Rahmetli babam öğretmişti bu eli.'],
+   aldi:['Yandan alayım şunu, işime yarar.'],
+   oIslek:['Evladım dikkat et, işlek taş atılmaz.'],
+   oActi:['Maşallah, iyi açtın.'],
+   oBitti:['Helal olsun, güzel oynadın.'],
+   laf:['Bizim zamanımızda okey tahtadan olurdu.','Bu taşlar küçük mü geliyor bana?','Torunum gösterdi bu interneti.'] }},
+ {name:'Nazmiye Teyze', lines:{
+   islek:['Aaa, işlek mi o? Kusura bakmayın canım.','Ay ben de hiç dikkat etmiyorum ki.'],
+   okey:['Ay okeyi atmışım, kafam başka yerde canım.'],
+   acti:['Açtım canım, çok şükür.','Bakın bakın, teyzeniz açtı!'],
+   bitti:['Ay bitirdim! Hiç inanmıyorum.','Elim hafif valla, bitti!'],
+   aldi:['Bu taşı alıyorum yavrum, kızma.'],
+   oIslek:['Ay yavrum, işlek taş atılır mı hiç?'],
+   oActi:['Aferin kuzum, ne güzel açtın.'],
+   oBitti:['Maşallah yavrum, nazar değmesin.'],
+   laf:['Börek yaptım, oyun bitince yeriz.','Gözlüğüm nerde benim?','Bu oyun çok uzadı ama canım.'] }},
+ {name:'Cemil Abi', lines:{
+   islek:['Taktik o, işlek değil. Neyse yazın.','Bilerek attım, sizi denedim.'],
+   okey:['Okeyi attım çünkü bana gerek yok, öyle oynuyorum.'],
+   acti:['Açtım tabii, başka ne bekliyordunuz?','Hesapladım, tam tuttu.'],
+   bitti:['Bitti. Ders bitmiştir arkadaşlar.','Ben demiştim, plan tıkır tıkır.'],
+   aldi:['O taşı atacağını biliyordum zaten.'],
+   oIslek:['İşlek attın, ben olsam atmazdım.','Tsk tsk… acemi işi.'],
+   oActi:['Fena değil, ama ben daha iyi açardım.'],
+   oBitti:['Şans eseri bitirdin, kabul et.'],
+   laf:['Ben bu oyunu kitaptan öğrendim.','Sabırlı olun, oyun daha yeni başlıyor.','İstatistiğe göre sıradaki taş benim.'] }},
+ {name:'Fadime Teyze', lines:{
+   islek:['Aman ne olacak, bir ceza da benden olsun!','İşlek mi? Görmedim, sen de görmemiş say.'],
+   okey:['Okeyi attım, kimseye söylemeyin.'],
+   acti:['Açtım! Kim tutar şimdi beni!','Fadime teyzeniz sahnede!'],
+   bitti:['Bitti! Hadi bakalım, kim bulaşıkları yıkıyor?','Ben demedim mi size, Fadime bitirir!'],
+   aldi:['Ver bakayım şu taşı.'],
+   oIslek:['Hah! İşlek attı, kimse görmedi sanıyor.','Aaa gördüm ben onu, yazın cezasını!'],
+   oActi:['Açtın da ne oldu sanki?'],
+   oBitti:['Hile var bu işte, bakın bakın.'],
+   laf:['Hadi elini çabuk tut, akşam yemeği var.','Bu masada en iyi ben oynarım, yazın bunu.','Kim karıştırdı bu taşları, hep kötü geliyor!'] }},
+ {name:'Rıza Amca', lines:{
+   islek:['Of of, bugün hiç günümde değilim.','Ceza da yedik, bir bu eksikti.'],
+   okey:['Okeyi de attık, tamam, tam gün oldu.'],
+   acti:['Neyse ki açtım, yoksa küsecektim.'],
+   bitti:['Oh be, sonunda bir el de ben bitirdim.'],
+   aldi:['Bunu da alayım bari.'],
+   oIslek:['Bak sen, ceza yemek bana özel değilmiş.'],
+   oActi:['Herkes açıyor, bir ben açamıyorum.'],
+   oBitti:['Yine bitiremedim, bu taşlarda bir uğursuzluk var.'],
+   laf:['Belim ağrıyor, şu sandalye de rahat değil.','Bu taşlar bana hiç gelmiyor.','Eskiden kahvede oynardık, tadı başkaydı.'] }}
+];
+function pick(a){ return a&&a.length?a[Math.floor(Math.random()*a.length)]:null; }
 function addBot(diff){
   if(!isHost||S.status!=='lobby'||S.players.length>=4) return;
   if(typeof Okey101Bot==='undefined') return setMsg('okey101-bot.js yüklenemedi.');
-  const n=S.players.filter(p=>p.bot).length+1;
-  S.players.push({pid:'bot-'+Date.now(),name:'Bot '+n+' ('+({easy:'kolay',normal:'normal',hard:'zor'}[diff])+')',hand:[],opened:false,openType:null,discards:[],on:true,
-    bot:new Okey101Bot({difficulty:diff,minOpenScore:101})});
-  S.scores.push(0); addLog('Masaya bot eklendi.'); hostBroadcast();
+  const used=S.players.map(p=>p.name), free=BOT_CHARS.filter(c=>!used.includes(c.name));
+  const ch=pick(free.length?free:BOT_CHARS);
+  S.players.push({pid:'bot-'+Date.now()+Math.random(),name:ch.name,hand:[],opened:false,openType:null,discards:[],on:true,
+    bot:new Okey101Bot({difficulty:diff,minOpenScore:101}),diff,lines:ch.lines});
+  S.scores.push(0); addLog(ch.name+' masaya oturdu ('+({easy:'kolay',normal:'normal',hard:'zor'}[diff])+').');
+  hostBroadcast(); botSay(S.players.length-1,pick(['Selamünaleyküm, hayırlı oyunlar.','Hadi bakalım, kim karıştırıyor?','Geldim geldim, başlayalım.']),500);
+}
+function botSay(i,tx,delay){
+  const p=S&&S.players[i]; if(!p||!p.bot||!tx) return;
+  setTimeout(()=>{ if(!S) return; S.chat=S.chat||[]; S.chat.push({n:p.name,k:i,tx,id:Date.now()+Math.random()}); if(S.chat.length>60) S.chat.shift(); hostBroadcast(); }, delay!=null?delay:600+Math.random()*900);
+}
+// Oyun olaylarına botların tepkisi
+function botEvent(type,actor){
+  if(!S) return;
+  const a=S.players[actor];
+  if(a&&a.bot&&a.lines&&a.lines[type]&&Math.random()<.85) return botSay(actor,pick(a.lines[type]));
+  const map={islek:'oIslek',okey:'oIslek',acti:'oActi',bitti:'oBitti'}; const key=map[type]; if(!key) return;
+  const others=S.players.map((p,k)=>k).filter(k=>k!==actor&&S.players[k].bot);
+  if(others.length&&Math.random()<(type==='acti'?.4:.75)){ const k=pick(others); botSay(k,pick((S.players[k].lines||{})[key]),900+Math.random()*900); }
 }
 function toBotTile(id){ const t=tileOf(id); return t.f?{id,color:null,number:null,isFalseJoker:true}:{id,color:BOT_COLORS[t.c],number:t.v,isFalseJoker:false}; }
 function scheduleBot(){
   if(!S||S.status!=='play'||botBusy||botTimer) return;
   if(!S.players[S.turn].bot) return;
-  botTimer=setTimeout(()=>{ botTimer=null; runBot(); },900);
+  botTimer=setTimeout(()=>{ botTimer=null; runBot(); },1300+Math.random()*1300); // düşünme süresi
 }
 function runBot(){
-  if(S.status!=='play') return;
+  if(!S||S.status!=='play') return;
   const i=S.turn, p=S.players[i]; if(!p.bot) return;
   botBusy=true;
+  const L=BOT_LEVEL[p.diff]||BOT_LEVEL.normal, round=S.round;
+  const alive=()=>S.status==='play'&&S.turn===i&&S.round===round;
+  const finish=()=>{ botBusy=false; hostBroadcast(); };
+  const okT={color:BOT_COLORS[S.okey.c],number:S.okey.v};
+  const sets=()=>S.melds.map((m,k)=>({id:k,type:m.kind,tiles:m.ids.map(toBotTile)})).filter(m=>m.type!=='pair');
   try{
-    const okT={color:BOT_COLORS[S.okey.c],number:S.okey.v};
-    const tableSets=S.melds.map((m,k)=>({id:k,type:m.kind,tiles:m.ids.map(toBotTile)})).filter(m=>m.type!=='pair');
-    const n=S.players.length, left=S.players[(i-1+n)%n];
-    const sideId=left.discards.length?left.discards[left.discards.length-1]:null;
-    let plan;
+    // 1) taş çek
     if(S.phase==='draw'){
-      plan=p.bot.playTurn({hand:p.hand.map(toBotTile),okeyTile:okT,sideTile:sideId!=null?toBotTile(sideId):null,
-        hasOpened:p.opened,tableSets,currentMinScore:101});
-      if(plan.drawSource==='side') hostHandle(i,{t:'take'}); else hostHandle(i,{t:'draw'});
-      if(S.status!=='play') return;
+      const n=S.players.length, left=S.players[(i-1+n)%n];
+      const sideId=left.discards.length?left.discards[left.discards.length-1]:null;
+      const plan=p.bot.playTurn({hand:p.hand.map(toBotTile),okeyTile:okT,sideTile:sideId!=null?toBotTile(sideId):null,hasOpened:p.opened,tableSets:sets(),currentMinScore:101});
+      if(plan.drawSource==='side' && Math.random()>L.side){ hostHandle(i,{t:'take'}); if(Math.random()<.4) botEvent('aldi',i); }
+      else hostHandle(i,{t:'draw'});
+      if(!alive()) return finish();
     }
-    const drawn=p.hand[p.hand.length-1];
-    const act=plan?plan.evaluateAfterDraw(plan.drawSource==='deck'?toBotTile(drawn):null)
-      :p.bot.decidePostDrawActions(p.hand.map(toBotTile),okT,p.opened,tableSets,101,null);
+  } catch(e){ console.error(e); return finish(); }
+  // 2) biraz düşün, sonra aç/işle
+  setTimeout(()=>{ try{
+    if(!alive()) return finish();
+    const mand=S.taken!=null&&p.hand.includes(S.taken)?toBotTile(S.taken):null;
+    const act=p.bot.decidePostDrawActions(p.hand.map(toBotTile),okT,p.opened,sets(),101,mand);
     const ids=set=>(Array.isArray(set)?set:set.tiles).map(t=>t.id);
-    if(act.openPayload){
+    let acted=false;
+    if(act.openPayload && (p.opened || mand || Math.random()<L.open)){
       const groups=act.openPayload.sets.map(ids);
-      if(!p.opened) hostHandle(i,{t:'open',groups});
-      else groups.forEach(g=>hostHandle(i,{t:'meld',ids:g}));
+      if(!p.opened){ hostHandle(i,{t:'open',groups}); if(p.opened){ acted=true; botEvent('acti',i); } }
+      else groups.forEach(g=>{ const b=p.hand.length; hostHandle(i,{t:'meld',ids:g}); if(p.hand.length<b) acted=true; });
     }
-    (act.layoffs||[]).forEach(l=>{ if(typeof l.targetSetId==='number') hostHandle(i,{t:'add',meld:l.targetSetId,ids:[l.tile.id]}); });
-    if(S.status!=='play'||S.turn!==i) return;
-    // Yandan aldığı taşı kullanamadıysa: bot için kural esnetilir
-    if(S.taken!=null && p.hand.includes(S.taken)) S.taken=null;
-    let d=act.discardTile&&p.hand.includes(act.discardTile.id)?act.discardTile.id:p.hand[p.hand.length-1];
-    const risky=id=>p.hand.length>1&&(isJ(id,S.okey)||S.melds.some(m=>m.kind!=='pair'&&checkMeld(m.ids.concat([id]),S.okey)));
-    if(risky(d)){ const safe=p.hand.filter(id=>!risky(id)).sort((x,y)=>effOf(y,S.okey).v-effOf(x,S.okey).v); if(safe.length) d=safe[0]; }
-    hostHandle(i,{t:'discard',id:d});
-  } catch(e){ console.error(e); if(S.turn===i&&S.phase==='play'&&p.hand.length){ S.taken=null; hostHandle(i,{t:'discard',id:p.hand[0]}); } }
-  finally{ botBusy=false; hostBroadcast(); }
+    if(p.opened) (act.layoffs||[]).forEach(l=>{ if(typeof l.targetSetId==='number' && Math.random()<.85){ hostHandle(i,{t:'add',meld:l.targetSetId,ids:[l.tile.id]}); acted=true; } });
+    if(!alive()) return finish();
+    // 3) taş at
+    setTimeout(()=>{ try{
+      if(!alive()) return finish();
+      if(S.taken!=null && p.hand.includes(S.taken)) hostHandle(i,{t:'untake'});
+      if(S.phase==='draw'){ hostHandle(i,{t:'draw'}); if(!alive()) return finish(); }
+      const ok=S.okey;
+      let d=act.discardTile&&p.hand.includes(act.discardTile.id)?act.discardTile.id:p.hand[p.hand.length-1];
+      if(p.hand.length>1 && Math.random()<L.mistake){ const pool=p.hand.filter(id=>!isJ(id,ok)); if(pool.length) d=pick(pool); }
+      const isl=id=>S.melds.some(m=>m.kind!=='pair'&&checkMeld(m.ids.concat([id]),ok));
+      const risky=id=>p.hand.length>1&&((isJ(id,ok)&&Math.random()<L.keepJ)||isl(id));
+      if(risky(d) && Math.random()<L.avoid){ const safe=p.hand.filter(id=>!isJ(id,ok)&&!isl(id)).sort((x,y)=>effOf(y,ok).v-effOf(x,ok).v); if(safe.length) d=safe[0]; }
+      if(p.hand.length>1 && isJ(d,ok) && Math.random()<L.keepJ){ const o=p.hand.filter(id=>!isJ(id,ok)); if(o.length) d=o[o.length-1]; }
+      if(Math.random()<.07) botSay(i,pick((p.lines||{}).laf));
+      hostHandle(i,{t:'discard',id:d});
+    } catch(e){ console.error(e); if(alive()&&p.hand.length){ S.taken=null; hostHandle(i,{t:'discard',id:p.hand[0]}); } }
+    finish(); }, acted?900+Math.random()*700:500+Math.random()*600);
+  } catch(e){ console.error(e); finish(); } }, 800+Math.random()*900);
 }
 
 // ---------- Arayüz ----------
