@@ -270,6 +270,8 @@ button.mini{padding:3px 8px;font-size:12px;margin-top:4px}
   <input id="joinCode" maxlength="6" placeholder="Oda kodu" style="text-transform:uppercase">
   <p></p>
   <button id="btnJoin" class="alt" style="width:100%">Odaya katıl</button>
+  <div class="divider"></div>
+  <button id="btnSolo" class="alt" style="width:100%">🤖 Botlarla tek başına oyna (internetsiz)</button>
   <p class="err" id="menuErr"></p>
 </div>
 
@@ -375,8 +377,10 @@ function randCode(){ const ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(
 
 $('btnHost').onclick=()=>{
   myName=$('name').value.trim(); if(!myName) return menuErr('Önce adını yaz.');
-  if(typeof Peer==='undefined') return menuErr('Bağlantı kütüphanesi yüklenemedi (internet?).');
+  if(typeof Peer==='undefined') return menuErr('Bağlantı kütüphanesi yüklenemedi. İnternetini ya da tarayıcı kalkanlarını kontrol et; tek başına oynamak için botlu modu kullan.');
   roomCode=randCode(); isHost=true;
+  menuErr('Oda kuruluyor...');
+  const hto=setTimeout(()=>{ if(!S) menuErr('Bağlantı sunucusuna ulaşılamadı. Brave kullanıyorsan adres çubuğundaki aslan simgesinden Shields\'ı bu site için kapat ya da başka ağ dene. Tek başına denemek için aşağıdaki botlu modu kullanabilirsin.'); },9000);
   peer=new Peer(PREFIX+roomCode,PEER_OPTS);
   peer.on('disconnected',()=>{ try{peer.reconnect();}catch(e){} });
   peer.on('open',()=>{
@@ -400,7 +404,15 @@ $('btnHost').onclick=()=>{
       hostBroadcast();
     });
   });
-  peer.on('error',e=>menuErr('Bağlantı hatası: '+e.type));
+  peer.on('error',e=>{ clearTimeout(hto); if(!S) menuErr('Oda kurulamadı ('+e.type+'). Sayfayı yenileyip tekrar dene ya da botlu modu kullan.'); });
+};
+$('btnSolo').onclick=()=>{
+  myName=$('name').value.trim()||'Oyuncu'; roomCode='OFFLINE'; isHost=true; peer=null;
+  S={status:'lobby',players:[{pid:'host',name:myName,hand:[],opened:false,openType:null,discards:[],on:true}],
+     scores:[0],log:[],dealer:0,round:0,mode:'solo',teamNames:['Takım A','Takım B'],pen:[0]};
+  startGameScreen();
+  if(typeof Okey101Bot!=='undefined'){ addBot('hard'); addBot('normal'); addBot('easy'); } else hostBroadcast();
+  $('copyLink').style.display='none';
 };
 
 $('btnJoin').onclick=()=>{
