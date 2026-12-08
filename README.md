@@ -20,6 +20,14 @@ Tarayıcıda çalışan, sadece davet koduyla girilebilen çok oyunculu 101 Okey
 
 İki katlı, 36 yuvalı ıstaka. Taşları gerçek okeydeki gibi elle dizersin: istediğin yuvaya sürükler, aralarında boşluk bırakabilirsin. Istakanın sağında kendi atma yığının durur; taşı oraya sürükleyerek atarsın. Yanındaki sayaç elindeki taşların toplamını ve el şu an bitse kaç yazacağını gösterir (okeyi kendin bulmalısın, taşlar yüz değeriyle sayılır).
 
+## Oda kuralları ve sıra süresi
+
+Oda kurucu lobide **⚙ Oda kuralları** ile kural setini seçer:
+- **Klasik 101:** 30 saniye sıra süresi, 101 puan ya da 5 çiftle açma, okey ve işlek taş atana +101 ceza, yandan alınan taşı o elde kullanma zorunluluğu.
+- **Kendi kuralım:** sıra süresi (20/30/45/60 sn ya da süresiz), açma puanı (81/101/121/151), çiftle açma (4/5/6 çift) ve cezalar tek tek açılıp kapatılabilir.
+
+Sırası gelen oyuncunun adının yanında dolan bir süre halkası görünür, kendi sıranda ıstakanın üstünde süre çubuğu çıkar. Süre dolarsa oyun oyuncunun yerine taş çekip atar; böylece biri masadan kalkınca oyun kilitlenmez.
+
 ## Seri (arka arkaya maç)
 
 Oda kurucu lobide kaç el oynanacağını seçer (3 / 5 / 7 / 11 el ya da sınırsız). Puanlar ellerden ellere toplanır. Her el sonunda puan dökümü ve herkesin elinde kalan taşlar gösterilir; seri bitince en düşük puanlı oyuncu (takımlı modda takım) şampiyon ilan edilir.
