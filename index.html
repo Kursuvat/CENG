@@ -556,7 +556,7 @@ function freshState(){ return {status:'lobby',players:[{pid:'host',name:myName,t
 function saveHost(){ if(!isHost||!S) return;
   const copy=Object.assign({},S,{players:S.players.map(p=>Object.assign({},p,{bot:null,lines:null,isBot:!!p.bot}))});
   LS.set('okeyHost',{room:roomCode,name:myName,t:Date.now(),S:copy}); }
-function restoreBots(st){ st.players.forEach(p=>{ if(p.isBot){ p.bot=new Okey101Bot({difficulty:p.diff,minOpenScore:101}); const c=BOT_CHARS.find(c=>c.name===p.name); p.lines=c?c.lines:GENERIC_LINES; } }); }
+function restoreBots(st){ st.deadline=0; st.players.forEach(p=>{ if(p.isBot){ p.bot=new Okey101Bot({difficulty:p.diff,minOpenScore:101}); const c=BOT_CHARS.find(c=>c.name===p.name); p.lines=c?c.lines:GENERIC_LINES; } }); }
 
 function onGuestConn(conn){
   conn.on('open',()=>{
@@ -651,11 +651,11 @@ function deal(){
   S.indicator=ind; S.okey={c:it.c, v:it.v%13+1};
   S.players.forEach((p,k)=>{ p.hand=deck.splice(0, k===S.dealer?22:21); p.opened=false; p.openType=null; p.openScore=null; p.discards=[]; });
   S.deck=deck; S.melds=[]; S.turn=S.dealer; S.phase='play'; S.taken=null; S.openedThisTurn=false;
-  S.status='play'; S.result=null; S.round++; S.deadline=RU().turn?Date.now()+RU().turn*1000:0; S.pen=Array(n).fill(0); S.lastDiscard=null;
+  S.status='play'; S.result=null; S.round++; S.turnSeq=0; S.deadline=RU().turn?Date.now()+RU().turn*1000:0; S.pen=Array(n).fill(0); S.lastDiscard=null;
   addLog(S.round+'. el başladı. Dağıtan: '+S.players[S.dealer].name);
 }
 
-function nextTurn(){ const n=S.players.length; S.turn=(S.turn+1)%n; S.phase='draw'; S.taken=null; S.openedThisTurn=false; armTimer(); }
+function nextTurn(){ const n=S.players.length; S.turnSeq=(S.turnSeq||0)+1; S.turn=(S.turn+1)%n; S.phase='draw'; S.taken=null; S.openedThisTurn=false; armTimer(); }
 function armTimer(){ S.deadline=RU().turn?Date.now()+RU().turn*1000:0; }
 
 function endRound(winner, okeyDiscard, deckOut){
@@ -791,7 +791,7 @@ function hostHandle(i,msg){
     if(RU().sideMust && S.taken!=null && p.hand.includes(S.taken))
       return fail(i,'Yandan aldığın taşı bu elde açarak veya işleyerek kullanmalısın.');
     remove([id]); p.discards.push(id);
-    if(p.hand.length>0){
+    if(p.hand.length>0 && !S.autoMove){
       if(isJ(id,ok)&&RU().okeyPen){ S.pen[i]+=101; addLog('⚠ '+p.name+' okey attı: +101 ceza'); botEvent('okey',i); }
       else if(RU().islekPen&&!isJ(id,ok)&&S.melds.some(m=>m.kind!=='pair'&&checkMeld(m.ids.concat([id]),ok))){ S.pen[i]+=101; addLog('⚠ '+p.name+' işlek taş attı: +101 ceza'); botEvent('islek',i); }
     }
@@ -1362,10 +1362,15 @@ function openRules(){
 }
 
 // ---------- Sıra süresi: süre dolunca oyun oyuncunun yerine oynar ----------
+// Her yeni sıra (el + sıra no + oyuncu) ilk görüldüğünde tam süre verilir; F5 / geri dönme sonrası eski sayaç kullanılmaz.
+let timerKey='';
 setInterval(()=>{
-  if(!isHost||!S||S.status!=='play'||!S.deadline) return;
+  if(!isHost||!S||S.status!=='play'){ timerKey=''; return; }
+  const T=RU().turn; if(!T){ S.deadline=0; return; }
+  const key=S.round+'|'+(S.turnSeq||0)+'|'+S.turn;
+  if(key!==timerKey){ timerKey=key; S.deadline=Date.now()+T*1000; hostBroadcast(); return; }
   const i=S.turn, p=S.players[i]; if(p.bot) return;
-  if(Date.now()<S.deadline) return;
+  if(!S.deadline||Date.now()<S.deadline) return;
   S.deadline=0;
   try{
     if(S.phase==='draw') hostHandle(i,{t:'draw'});
@@ -1373,14 +1378,19 @@ setInterval(()=>{
     if(S.taken!=null&&p.hand.includes(S.taken)) hostHandle(i,{t:'untake'});
     if(S.phase==='draw') hostHandle(i,{t:'draw'});
     if(S.status!=='play'||S.turn!==i) return;
+    // ceza yedirmeyecek bir taş seç: okey değil, yerdeki perlere işlenmiyor; tercihen son çekilen
+    const ok=S.okey, isl=id=>S.melds.some(m=>m.kind!=='pair'&&checkMeld(m.ids.concat([id]),ok));
+    const safe=id=>!isJ(id,ok)&&!isl(id);
+    const last=p.hand[p.hand.length-1];
+    let d=safe(last)?last:(p.hand.slice().reverse().find(safe));
+    const noPen=d==null; if(noPen) d=last;
     addLog('⏱ '+p.name+' süresini doldurdu, oyun onun yerine taş attı.');
-    hostHandle(i,{t:'discard',id:p.hand[p.hand.length-1]});
+    S.autoMove=noPen; hostHandle(i,{t:'discard',id:d}); S.autoMove=false;
   }catch(e){ console.error(e); }
-},400);
-
+},300);
 // ---------- Sıra süresi göstergesi ----------
 let turnEndLocal=0, turnTotalMs=0, lastTick=-1;
-function syncTimer(){ if(V&&V.status==='play'&&V.turnLeft!=null){ turnEndLocal=Date.now()+V.turnLeft; turnTotalMs=(V.turnTotal||30)*1000; } else turnEndLocal=0; }
+function syncTimer(){ if(V&&V.status==='play'&&V.turnLeft!=null&&V.turnLeft>0){ turnEndLocal=Date.now()+V.turnLeft; turnTotalMs=(V.turnTotal||30)*1000; } else turnEndLocal=0; }
 setInterval(()=>{
   const seat=document.querySelector('.seat.turn .shead'); document.querySelectorAll('.tring').forEach(e=>{ if(!seat||!seat.contains(e)) e.remove(); });
   if(!turnEndLocal||!seat||!V||V.status!=='play'){ $('myTimer').style.display='none'; return; }
