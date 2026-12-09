@@ -66,7 +66,7 @@ Oyun telefon ve tabletlerde yatay ekranda oynanır. Dik tutulursa "Telefonu yan 
 - Yandan alınan taş o elde açarak ya da işleyerek kullanılmak zorundadır.
 - **Cezalar (+101):** okey atmak; yerdeki bir pere işlenebilecek taşı (işlek taş) atmak. Eli bitiren son atış hariç.
 - **Yandan açma cezası:** bir oyuncu yandan aldığı taşı kullanarak açarsa, o taşı atan oyuncuya taş değerinin 20 katı ceza yazılır.
-- **Deste bitince:** sıradaki oyuncu yandaki taşı yine alabilir ama hemen kullanmalıdır (kullanamazsa geri bırakabilir). Desteden çekmeye basarsa el kimse bitirmeden kapanır: sadece elinde okey kalan 101 yazar, cezalar eklenir.
+- **Deste bitince:** sıradaki oyuncu yandaki taşı yine alabilir ama hemen kullanmalıdır (kullanamazsa geri bırakabilir). Desteden çekmeye basarsa el kimse bitirmeden kapanır: açmayan 202, açan elinde kalan taşların toplamını yazar, cezalar eklenir.
 - Puanlama: bitiren −101 alır. Açmayan +202, açan elindeki taşların toplamını yazar (elde kalan okey 101 sayılır). Okeyi atarak ya da çiftle açıp bitirirsen puanlar ×2 olur. Çiftle açıp kaybeden de ×2 ceza alır. Deste biterse el kazanansız kapanır. En düşük puan kazanır.
 
 ## Teknik

@@ -759,7 +759,7 @@ function endRound(winner, okeyDiscard, deckOut){
   let m=1;
   if(winner!=null){ if(okeyDiscard) m*=2; if(S.players[winner].openType==='pair') m*=2; }
   S.players.forEach((p,k)=>{
-    if(deckOut){ d[k]=p.hand.filter(id=>isJ(id,ok)).length*101; return; } // deste bitti: sadece elinde okey kalan 101 yazar
+    // deste bitti, kimse bitiremedi: açmayan 202, açan elindeki taşların toplamını yazar (okey 101 sayılır)
     if(k===winner){ d[k]=-101*m; return; }
     let base=p.opened?handValue(p.hand,ok):202;
     if(p.openType==='pair') base*=2;
