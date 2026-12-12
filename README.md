@@ -62,7 +62,7 @@ Oyun telefon ve tabletlerde yatay ekranda oynanır. Dik tutulursa "Telefonu yan 
 - Dağıtana 22, diğerlerine 21 taş dağıtılır. Dağıtan taş atarak başlar.
 - Açmak için perlerin toplamı en az **101** olmalı ya da en az **5 çift** gerekir. Per ile çift karıştırılamaz.
 - Per: aynı renkte ardışık en az 3 taş (12-13-1 geçersiz; seri 13'te biter) ya da aynı sayıda farklı renklerden 3–4 taş.
-- Açılan elde taş işlenemez. Çiftle açan sadece çift koyabilir. Çiftlere tek taş işlenmez; ama açmış her oyuncu elindeki bir çifti (aynı taştan iki tane) çiftle açan oyuncunun önüne işleyebilir.
+- Açtığın elde de hemen taş işleyebilirsin. Çiftle açan sadece çift koyabilir. Çiftlere tek taş işlenmez; ama açmış her oyuncu elindeki bir çifti (aynı taştan iki tane) çiftle açan oyuncunun önüne işleyebilir.
 - Yandan alınan taş o elde açarak ya da işleyerek kullanılmak zorundadır.
 - **Cezalar (+101):** okey atmak; yerdeki bir pere işlenebilecek taşı (işlek taş) atmak. Eli bitiren son atış hariç.
 - **Yandan açma cezası:** bir oyuncu yandan aldığı taşı kullanarak açarsa, o taşı atan oyuncuya taş değerinin 20 katı ceza yazılır.

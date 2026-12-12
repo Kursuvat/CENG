@@ -891,7 +891,6 @@ function hostHandle(i,msg){
   else if(msg.t==='add'){
     if(S.phase!=='play') return fail(i,'Önce taş çek.');
     if(!p.opened) return fail(i,'İşlemek için önce açman gerekiyor.');
-    if(S.openedThisTurn) return fail(i,'Açtığın elde işleyemezsin, sonraki elini bekle.');
     const m=S.melds[msg.meld]; const ids=msg.ids||[];
     if(!m||!has(ids)||!ids.length) return fail(i,'Geçersiz işleme.');
     if(p.hand.length-ids.length<1) return fail(i,'Atmak için elinde en az 1 taş kalmalı.');
