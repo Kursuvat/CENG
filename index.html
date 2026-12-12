@@ -228,8 +228,8 @@ button.mini{padding:3px 8px;font-size:12px;margin-top:4px}
 .srow .mzone{flex:1}
 
 /* ---- masa v3 ---- */
-.table{grid-template-columns:minmax(0,1fr) minmax(0,2.2fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,.85fr) auto minmax(0,1.15fr)!important;padding:6px!important;
-  grid-template-areas:"top top top" "left mid right" "left me right"!important}
+.table{grid-template-columns:minmax(0,1fr) minmax(0,2.2fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1.35fr) auto minmax(0,1.1fr)!important;padding:6px!important;
+  grid-template-areas:"left top right" "left mid right" "left me right"!important}
 /* karşıdaki oyuncu masanın tüm genişliğini kullanır: perleri kaydırmadan görünsün */
 .seat.top{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto minmax(0,1fr);align-items:center;column-gap:10px}
 .seat.top>.shead{grid-column:1;grid-row:1;justify-self:start}
@@ -480,6 +480,29 @@ html,body{height:100%;overflow:hidden}
   .tcenter .plab{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .seat.top{row-gap:2px}.seat.top>.shead{padding:1px 6px;flex-wrap:nowrap}.seat.top .rk.h .plank{height:10px}
   .shead .kick{padding:1px 6px!important;font-size:10px!important;min-height:0!important}
+}
+/* lobi tuşları tek sırada */
+#hostCtl:not(:empty){order:10;flex:1 0 100%;flex-wrap:nowrap!important;gap:5px!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding-bottom:2px}
+#hostCtl button{padding:6px 9px;font-size:13.5px;flex:0 0 auto}
+#hostCtl select{padding:6px 4px!important;font-size:13px;flex:0 0 auto;max-width:150px!important}
+#hostCtl .teamin{width:96px;padding:6px 8px;font-size:13px;flex:0 0 auto}
+#hostCtl .modesel{margin-right:2px;flex:0 0 auto}
+.seat.top>.shead{flex-wrap:nowrap;white-space:nowrap;margin:0}.seat.top>.shead .kick{margin-top:0}
+.seat.top{grid-template-columns:auto minmax(0,1fr)!important}
+.seat.top>.rk{min-width:0;max-width:100%;overflow:hidden}
+.seat.top .rk.h .plank{min-width:60px}
+.seat.top .rk.h .tops{gap:1px;padding:0 4px}.seat.top .rk.h .sl{width:9px;flex:0 1 9px;min-width:3px}
+.tcenter .cmid button{white-space:nowrap}
+/* orta alan tek sıra: karşıdaki ve bizim per alanlarına yer kalsın */
+.tcenter{grid-template-columns:auto auto auto auto!important;grid-template-rows:auto!important;grid-template-areas:"tl bl mid tr"!important;justify-content:center;padding:3px 10px!important;gap:2px 18px!important}
+.tcenter .plab{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1100px), (max-height:620px){ .tcenter .plab{max-width:76px} #hostCtl button{padding:4px 8px;font-size:12px} #hostCtl .teamin{width:90px} }
+.myside{overflow:hidden}.handpts{overflow-y:auto;justify-content:safe center!important}.myside .pile.br{overflow:hidden}
+@media (min-width:1101px) and (min-height:621px){
+  .handpts{max-width:300px!important;padding:6px 10px!important;gap:1px!important}
+  .myside .pile.br{min-width:84px!important;padding:3px 4px!important}
+  .hp-per{padding-bottom:3px!important;margin-bottom:3px!important}
+  .hp-why{max-height:none;font-size:11px;line-height:1.25}
 }
 </style>
 </head>
@@ -1192,35 +1215,35 @@ function render(){
   // host kontrol
   const hc=$('hostCtl'); hc.innerHTML='';
   if(isHost && V.status!=='play'){
-    const b=document.createElement('button'); b.textContent=V.status==='lobby'?(V.players.length<4?'Şimdi başlat ('+V.players.length+'/4)':'Oyunu başlat (4/4)'):V.status==='final'?'🏆 Yeni seri başlat':'▶ Sonraki el';
+    const b=document.createElement('button'); b.textContent=V.status==='lobby'?(V.players.length<4?'Şimdi başlat ('+V.players.length+'/4)':'▶ Başlat (4/4)'):V.status==='final'?'🏆 Yeni seri başlat':'▶ Sonraki el';
     b.onclick=()=>send({t:'start'}); hc.appendChild(b);
     if(V.status==='lobby'){
       const ms=document.createElement('div'); ms.className='modesel';
-      [['solo','Bireysel'],['team','Takımlı (eşli)']].forEach(([m,t])=>{ const b2=document.createElement('button'); b2.textContent=t;
+      [['solo','Bireysel'],['team','Takımlı']].forEach(([m,t])=>{ const b2=document.createElement('button'); b2.textContent=t;
         b2.className=V.mode===m?'':'alt'; b2.onclick=()=>send({t:'mode',mode:m}); ms.appendChild(b2); });
       hc.prepend(ms);
     }
     if(V.status==='lobby'){
       const ss=document.createElement('select'); ss.title='Kaç el oynanacak? Puanlar ellerden ellere toplanır.'; ss.style.cssText='padding:8px;border-radius:8px';
-      ss.innerHTML=[[0,'♾ Seri: sınırsız'],[3,'Seri: 3 el'],[5,'Seri: 5 el'],[7,'Seri: 7 el'],[11,'Seri: 11 el']].map(([v,t])=>'<option value="'+v+'"'+(V.seriesLen===v?' selected':'')+'>'+t+'</option>').join('');
+      ss.innerHTML=[[0,'♾ Sınırsız el'],[3,'3 el'],[5,'5 el'],[7,'7 el'],[11,'11 el']].map(([v,t])=>'<option value="'+v+'"'+(V.seriesLen===v?' selected':'')+'>'+t+'</option>').join('');
       ss.onchange=()=>send({t:'series',n:+ss.value}); hc.appendChild(ss);
     }
-    if(V.status==='lobby'){ const as=document.createElement('button'); as.className=V.autoSort?'':'alt'; as.textContent=V.autoSort?'🧮 Dizme butonları: Açık':'🧮 Dizme butonları: Kapalı';
+    if(V.status==='lobby'){ const as=document.createElement('button'); as.className=V.autoSort?'':'alt'; as.textContent=V.autoSort?'🧮 Dizme: Açık':'🧮 Dizme: Kapalı';
       as.title='Seri diz ve Çift diz butonları oyunda görünsün mü?'; as.onclick=()=>send({t:'autosort',on:!V.autoSort}); hc.appendChild(as); }
-    if(V.status==='lobby'){ const lk=document.createElement('button'); lk.className=V.locked?'':'alt'; lk.textContent=V.locked?'🔒 Oda kilitli':'🔓 Odayı kilitle';
+    if(V.status==='lobby'){ const lk=document.createElement('button'); lk.className=V.locked?'':'alt'; lk.textContent=V.locked?'🔒 Kilitli':'🔓 Kilitle';
       lk.title='Kilitliyken yeni kimse giremez; bağlantısı kopanlar geri dönebilir.'; lk.onclick=()=>send({t:'lock',on:!V.locked}); hc.appendChild(lk); }
-    if(V.status==='lobby'){ const rb=document.createElement('button'); rb.className='alt'; rb.textContent='⚙ Oda kuralları'; rb.onclick=openRules; hc.appendChild(rb); }
+    if(V.status==='lobby'){ const rb=document.createElement('button'); rb.className='alt'; rb.textContent='⚙ Kurallar'; rb.onclick=openRules; hc.appendChild(rb); }
     if(V.status==='lobby' && V.mode==='team'){
       [0,1].forEach(t=>{ const inp=document.createElement('input'); inp.value=V.teamNames[t]; inp.maxLength=20; inp.className='teamin t'+t;
         inp.title='Takım adı'; inp.onchange=()=>send({t:'teamname',team:t,name:inp.value}); hc.appendChild(inp); });
     }
     if(V.status==='lobby' && V.players.length<4){
-      const sel=document.createElement('select'); sel.title='Eklenecek botun zorluğu'; sel.innerHTML='<option value="easy">🤖 Kolay bot</option><option value="normal" selected>🤖 Normal bot</option><option value="hard">🤖 Zor bot</option>';
+      const sel=document.createElement('select'); sel.title='Eklenecek botun zorluğu'; sel.innerHTML='<option value="easy">Kolay</option><option value="normal" selected>Normal</option><option value="hard">Zor</option>';
       sel.style.cssText='padding:8px;border-radius:8px';
       const used=V.players.map(p=>p.name);
       const cs=document.createElement('select'); cs.title='Hangi bot masaya otursun?';
-      cs.innerHTML='<option value="">🎲 Rastgele karakter</option>'+BOT_CHARS.filter(c=>!used.includes(c.name)).map(c=>'<option>'+esc(c.name)+'</option>').join('');
-      [sel,cs].forEach(x=>x.style.cssText='padding:8px;border-radius:8px;max-width:190px');
+      cs.innerHTML='<option value="">🎲 Rastgele</option>'+BOT_CHARS.filter(c=>!used.includes(c.name)).map(c=>'<option>'+esc(c.name)+'</option>').join('');
+      [sel,cs].forEach(x=>x.style.cssText='padding:8px;border-radius:8px');
       const bb=document.createElement('button'); bb.className='alt'; bb.textContent='+ Bot ekle';
       bb.onclick=()=>addBot(sel.value,cs.value); hc.appendChild(cs); hc.appendChild(sel); hc.appendChild(bb);
     }
@@ -1458,10 +1481,13 @@ function soundDiff(){
 // ---------- Istaka sığdırma: sağındaki kutular sığmazsa taşları küçült ----------
 function fitRack(){
   const rr=document.querySelector('.rackrow'), rk=$('rack'); if(!rr||!rk) return;
+  const ms=document.querySelector('.myside'); // sağdaki paneller ıstakayı uzatmasın: ıstaka kendi boyunda kalsın
+  if(ms) ms.style.height='0px';
   rk.style.removeProperty('--tw');
-  const over=rr.scrollWidth-rr.clientWidth; if(over<=0) return;
-  const tw=parseFloat(getComputedStyle(rk).getPropertyValue('--tw'))||34;
-  rk.style.setProperty('--tw',Math.max(16,tw-Math.ceil(over/18)-1)+'px');
+  const over=rr.scrollWidth-rr.clientWidth;
+  if(over>0){ const tw=parseFloat(getComputedStyle(rk).getPropertyValue('--tw'))||34;
+    rk.style.setProperty('--tw',Math.max(16,tw-Math.ceil(over/18)-1)+'px'); }
+  if(ms) ms.style.height=rk.offsetHeight+'px';
 }
 // Açılmış perler kaydırmadan görünsün: sığmayan alanda taşları küçült
 function fitZones(){
@@ -1681,9 +1707,9 @@ function renderHandPts(){
       '<div class="hp-per-v"><span class="num">'+tot+'</span><small>/ '+r.openMin+'</small></div>'+
       (pairs?'<div class="hp-line"><span>Çift sayısı</span><b>'+pairs+' / '+r.pairs+'</b></div>':'')+
     '</div>';
-    main=202; note='Açmadın: el biterse 202 yazar';
+    main=202; note='Açmazsan yazar';
   } else {
-    main=sum*(me.openType==='pair'?2:1); note=me.openType==='pair'?'Çift açtın: elindekinin 2 katı':'El biterse yazacağın';
+    main=sum*(me.openType==='pair'?2:1); note=me.openType==='pair'?'Çift: 2 katı yazar':'El biterse yazar';
   }
   el.innerHTML=perHtml+'<div class="hp-t">Elindeki taşlar</div><div class="hp-v">'+sum+'<small> puan</small></div>'+
     '<div class="hp-line"><span>'+note+'</span><b>'+main+'</b></div>'+(pen?'<div class="hp-line pen"><span>Ceza</span><b>+'+pen+'</b></div>'+((V.penWhy&&V.penWhy.length)?'<div class="hp-why">'+V.penWhy.map(x=>'<div>⚠ '+esc(x.w)+' <b>+'+x.p+'</b></div>').join('')+'</div>':''):'');
