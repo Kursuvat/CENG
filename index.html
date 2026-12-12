@@ -784,6 +784,7 @@ function deal(){
   S.indicator=ind; S.okey={c:it.c, v:it.v%13+1};
   S.players.forEach((p,k)=>{ p.hand=deck.splice(0, k===S.dealer?22:21); p.opened=false; p.openType=null; p.openScore=null; p.discards=[]; });
   S.deck=deck; S.melds=[]; S.turn=S.dealer; S.phase='play'; S.taken=null; S.openedThisTurn=false;
+  if(S.round>0) S.chat=[]; // her yeni elde sohbet sıfırlanır
   S.status='play'; S.result=null; S.round++; S.turnSeq=0; S.deadline=RU().turn?Date.now()+RU().turn*1000:0; S.pen=Array(n).fill(0); S.penWhy=Array.from({length:n},()=>[]); S.lastDiscard=null;
   addLog(S.round+'. el başladı. Dağıtan: '+S.players[S.dealer].name);
 }
@@ -1420,13 +1421,16 @@ $('copyLink').onclick=()=>{ const l=inviteLink(); (navigator.clipboard?navigator
     t.style.animationDelay=(-Math.random()*14)+'s'; bg.appendChild(t);} })();
 
 // ---------- Sohbet ----------
-let chatSeen=0;
+let chatSeen=0, chatKey=null, chatNew=0; // chatKey: son mesajın kimliği (60 sınırında da yenilensin)
 function renderChat(){
-  const c=V.chat||[], el=$('chatlog'); if(c.length===chatSeen && el.childElementCount) return;
-  const atBottom=el.scrollHeight-el.scrollTop-el.clientHeight<40;
+  const c=V.chat||[], el=$('chatlog'), last=c.length?c[c.length-1].id:'empty';
+  chatNew=0; if(last===chatKey && el.childElementCount) return;
+  const prevKey=chatKey, j=c.findIndex(m=>m.id===prevKey);
+  const fresh=prevKey==null||prevKey==='empty'&&!c.length?[]:(j>=0?c.slice(j+1):c);
+  chatNew=prevKey==null?0:fresh.filter(m=>m.k!==V.me).length;
   el.innerHTML=c.length?c.map(m=>'<div class="cm'+(m.k===V.me?' me':'')+'"><b>'+esc(m.n)+'</b>'+esc(m.tx)+'</div>').join(''):'<div class="cm sys">Henüz mesaj yok. Selam ver!</div>';
-  if(c.length>chatSeen && chatSeen>0 && c[c.length-1].k!==V.me) sfx('chat');
-  chatSeen=c.length; if(atBottom||true) el.scrollTop=el.scrollHeight;
+  if(chatNew) sfx('chat');
+  chatKey=last; chatSeen=c.length; el.scrollTop=el.scrollHeight;
 }
 $('chatForm').onsubmit=e=>{ e.preventDefault(); const v=$('chatIn').value.trim(); if(!v) return; send({t:'chat',text:v}); $('chatIn').value=''; };
 
@@ -1730,8 +1734,8 @@ $('scoreBtn').onclick=()=>openSide('score'); $('chatBtn').onclick=()=>openSide('
 let unreadChat=0;
 // sohbet kapalıyken gelen mesajları say
 const _rc=renderChat;
-renderChat=function(){ const before=chatSeen; _rc(); const c=(V.chat||[]); if(c.length>before && before>0 && !$('side').classList.contains('open') && getComputedStyle($('chatBtn')).display!=='none'){
-  unreadChat+=c.slice(before).filter(m=>m.k!==V.me).length; $('chatBadge').textContent=unreadChat?unreadChat:''; } };
+renderChat=function(){ _rc(); if(chatNew && !$('side').classList.contains('open') && getComputedStyle($('chatBtn')).display!=='none'){
+  unreadChat+=chatNew; $('chatBadge').textContent=unreadChat?unreadChat:''; } };
 // iOS'ta çift dokunma ile yakınlaştırmayı engelle
 let lastTouch=0; document.addEventListener('touchend',e=>{ const n=Date.now(); if(n-lastTouch<300 && document.body.classList.contains('ingame')) e.preventDefault(); lastTouch=n; },{passive:false});
 
