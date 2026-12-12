@@ -372,6 +372,7 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 .hp-v small{font:600 12px system-ui;color:#ddd}
 .hp-line{display:flex;justify-content:space-between;gap:6px;font-size:11px;opacity:.9}
 .hp-line b{color:#fff}.hp-line.pen b{color:#ff9c9c}
+.hp-why{margin-top:3px;font-size:11px;color:#ffc4c4;line-height:1.35;max-height:72px;overflow:auto}.hp-why b{color:#ff9c9c}
 .hp-per{display:flex;flex-direction:column;gap:2px;padding-bottom:6px;margin-bottom:5px;border-bottom:1px solid rgba(201,166,70,.35)}
 .hp-per-t{font-family:Georgia,'Palatino Linotype','Book Antiqua',serif;font-size:14px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#f5dc8a;text-shadow:0 1px 0 #5c420a,0 0 10px rgba(241,210,122,.28)}
 .hp-per-v{font-family:Georgia,'Palatino Linotype',serif;font-size:28px;font-weight:800;line-height:1.05;letter-spacing:.5px;display:flex;align-items:baseline;gap:4px}
@@ -747,7 +748,7 @@ function deal(){
   S.indicator=ind; S.okey={c:it.c, v:it.v%13+1};
   S.players.forEach((p,k)=>{ p.hand=deck.splice(0, k===S.dealer?22:21); p.opened=false; p.openType=null; p.openScore=null; p.discards=[]; });
   S.deck=deck; S.melds=[]; S.turn=S.dealer; S.phase='play'; S.taken=null; S.openedThisTurn=false;
-  S.status='play'; S.result=null; S.round++; S.turnSeq=0; S.deadline=RU().turn?Date.now()+RU().turn*1000:0; S.pen=Array(n).fill(0); S.lastDiscard=null;
+  S.status='play'; S.result=null; S.round++; S.turnSeq=0; S.deadline=RU().turn?Date.now()+RU().turn*1000:0; S.pen=Array(n).fill(0); S.penWhy=Array.from({length:n},()=>[]); S.lastDiscard=null;
   addLog(S.round+'. el başladı. Dağıtan: '+S.players[S.dealer].name);
 }
 
@@ -875,7 +876,7 @@ function hostHandle(i,msg){
     remove(all); p.opened=true; S.openedThisTurn=true;
     if(RU().sidePen && S.taken!=null && all.includes(S.taken)){ // yandan aldığı taşla açtı: taşı atana 20 katı ceza
       const n=S.players.length, li=(i-1+n)%n, t=tileOf(S.taken), v=t.f?ok.v:t.v;
-      S.pen[li]+=v*20; addLog('⚠ '+p.name+' yandan aldığı taşla açtı: '+S.players[li].name+' +'+(v*20)+' ceza ('+v+'×20)'); botEvent('islek',li);
+      S.pen[li]+=v*20; penNote(li,'Yandan attığın taşla '+p.name+' açtı ('+v+'×20)',v*20); addLog('⚠ '+p.name+' yandan aldığı taşla açtı: '+S.players[li].name+' +'+(v*20)+' ceza ('+v+'×20)'); botEvent('islek',li);
     }
     if(!p.bot) botEvent('acti',i);
   }
@@ -924,8 +925,8 @@ function hostHandle(i,msg){
       return fail(i,'Yandan aldığın taşı bu elde açarak veya işleyerek kullanmalısın.');
     remove([id]); p.discards.push(id);
     if(p.hand.length>0 && !S.autoMove){
-      if(isJ(id,ok)&&RU().okeyPen){ S.pen[i]+=101; addLog('⚠ '+p.name+' okey attı: +101 ceza'); botEvent('okey',i); }
-      else if(RU().islekPen&&!isJ(id,ok)&&S.melds.some(m=>m.kind!=='pair'&&checkMeld(m.ids.concat([id]),ok))){ S.pen[i]+=101; addLog('⚠ '+p.name+' işlek taş attı: +101 ceza'); botEvent('islek',i); }
+      if(isJ(id,ok)&&RU().okeyPen){ S.pen[i]+=101; penNote(i,'Okey attın',101); addLog('⚠ '+p.name+' okey attı: +101 ceza'); botEvent('okey',i); }
+      else if(RU().islekPen&&!isJ(id,ok)&&S.melds.some(m=>m.kind!=='pair'&&checkMeld(m.ids.concat([id]),ok))){ S.pen[i]+=101; penNote(i,'İşlek taş attın ('+tileName(id)+')',101); addLog('⚠ '+p.name+' işlek taş attı: +101 ceza'); botEvent('islek',i); }
     }
     if(p.hand.length===0){ if(!p.opened){ /* teorik olarak olmaz */ } endRound(i,isJ(id,ok)); return hostBroadcast(); }
     nextTurn();
@@ -945,7 +946,7 @@ function viewFor(i){
     turn:S.turn, phase:S.phase, taken:S.turn===i?S.taken:null, openedThisTurn:S.openedThisTurn,
     turnLeft:(S.status==='play'&&S.deadline)?Math.max(0,S.deadline-Date.now()):null, turnTotal:RU().turn, rules:RU(),
     scores:S.scores, result:S.result, log:S.log.slice(-12), left:(i-1+n)%n,
-    history:S.history||[], autoSort:!!S.autoSort, locked:!!S.locked, chat:S.chat||[], mode:S.mode, teamNames:S.teamNames, pen:S.pen||[], isHostView:S.players[i].pid==='host'
+    history:S.history||[], autoSort:!!S.autoSort, locked:!!S.locked, chat:S.chat||[], mode:S.mode, teamNames:S.teamNames, pen:S.pen||[], penWhy:(S.penWhy&&S.penWhy[i])||[], isHostView:S.players[i].pid==='host'
   };
 }
 function hostBroadcast(){
@@ -1493,7 +1494,12 @@ function startDrag(e,id,src,isStaged){
   const sx=e.clientX, sy=e.clientY, r0=src.getBoundingClientRect();
   let ghost=null, rot=0, lastX=sx, over=null;
   const findTarget=(x,y)=>{ const el=document.elementFromPoint(x,y); if(!el) return null;
-    return el.closest('.slot')||el.closest('.sgroup')||el.closest('.meld')||el.closest('#discardZone')||el.closest('.mzone.mine')||el.closest('.mzone'); };
+    const hit=el.closest('.slot')||el.closest('.sgroup')||el.closest('.meld')||el.closest('#discardZone')||el.closest('.mzone.mine')||el.closest('.mzone');
+    if(hit) return hit;
+    const dz=$('discardZone'); // atma alanı: kenarına yakın bırakınca da sayılsın
+    if(dz&&dz.style.visibility!=='hidden'){ const r=dz.getBoundingClientRect(), m=Math.max(36,r.width*.45);
+      if(x>r.left-m*.5&&x<r.right+m&&y>r.top-m&&y<r.bottom+m) return dz; }
+    return hit; };
   const move=ev=>{
     const dx=ev.clientX-sx, dy=ev.clientY-sy;
     if(!ghost){ if(Math.hypot(dx,dy)<6) return;
@@ -1630,6 +1636,8 @@ setInterval(()=>{
 },200);
 
 // ---------- Elindeki taşların ceza puanı ----------
+function penNote(k,why,pts){ if(!S.penWhy) S.penWhy=S.players.map(()=>[]); (S.penWhy[k]=S.penWhy[k]||[]).push({w:why,p:pts}); }
+function tileName(id){ const t=tileOf(id); if(t.f) return 'sahte okey'; return ['kırmızı','sarı','mavi','siyah'][t.c]+' '+t.v; }
 function renderHandPts(){
   const el=$('handPts'); if(!V||V.status==='lobby'){ el.innerHTML=''; return; }
   const ok=V.okey, me=V.players[V.me], r=V.rules||CLASSIC_RULES;
@@ -1653,7 +1661,7 @@ function renderHandPts(){
     main=sum*(me.openType==='pair'?2:1); note=me.openType==='pair'?'Çift açtın: elindekinin 2 katı':'El biterse yazacağın';
   }
   el.innerHTML=perHtml+'<div class="hp-t">Elindeki taşlar</div><div class="hp-v">'+sum+'<small> puan</small></div>'+
-    '<div class="hp-line"><span>'+note+'</span><b>'+main+'</b></div>'+(pen?'<div class="hp-line pen"><span>Ceza</span><b>+'+pen+'</b></div>':'');
+    '<div class="hp-line"><span>'+note+'</span><b>'+main+'</b></div>'+(pen?'<div class="hp-line pen"><span>Ceza</span><b>+'+pen+'</b></div>'+((V.penWhy&&V.penWhy.length)?'<div class="hp-why">'+V.penWhy.map(x=>'<div>⚠ '+esc(x.w)+' <b>+'+x.p+'</b></div>').join('')+'</div>':''):'');
 }
 
 // ---------- Mobil: tam ekran, yatay kilit, yan paneller ----------
