@@ -894,8 +894,12 @@ function hostHandle(i,msg){
     if(S.openedThisTurn) return fail(i,'Açtığın elde işleyemezsin, sonraki elini bekle.');
     const m=S.melds[msg.meld]; const ids=msg.ids||[];
     if(!m||!has(ids)||!ids.length) return fail(i,'Geçersiz işleme.');
-    if(m.kind==='pair') return fail(i,'Çiftlere taş işlenmez.');
     if(p.hand.length-ids.length<1) return fail(i,'Atmak için elinde en az 1 taş kalmalı.');
+    if(m.kind==='pair'){ // çift açanın önüne ancak çift işlenir; yeni çift onun çiftlerinin yanına eklenir
+      if(!isPair(ids,ok)) return fail(i,'Çift açanın önüne sadece çift işleyebilirsin (aynı taştan iki tane).');
+      S.melds.push({owner:m.owner,ids:ids.slice(),kind:'pair'}); remove(ids);
+      addLog(p.name+', '+S.players[m.owner].name+' önüne bir çift işledi.'); return hostBroadcast();
+    }
     const r=checkMeld(m.ids.concat(ids),ok); if(!r) return fail(i,'Bu taş(lar) bu pere uymuyor.');
     m.ids=m.ids.concat(ids); m.kind=r.kind; remove(ids);
     addLog(p.name+' '+ids.length+' taş işledi.');
@@ -1448,6 +1452,12 @@ function renderSortBox(){
       const keys=[...m.keys()].sort((a,b)=>a-b); layoutGroups([...keys.filter(k=>m.get(k).length>1).map(k=>m.get(k)), keys.filter(k=>m.get(k).length===1).map(k=>m.get(k)[0]), J]); sfx('drop'); },false,true);
   
 }
+// ---------- Çift için eş taş bul (tercihen ıstakada yanındaki) ----------
+function twinOf(id){
+  if(!V) return null; const ok=V.okey, e=effOf(id,ok), idx=slots.indexOf(id); const stg=new Set(staged.flat());
+  const c=V.hand.filter(x=>x!==id&&!stg.has(x)&&!isJ(x,ok)&&(()=>{ const f=effOf(x,ok); return f.c===e.c&&f.v===e.v; })());
+  if(!c.length) return null; c.sort((a,b)=>Math.abs(slots.indexOf(a)-idx)-Math.abs(slots.indexOf(b)-idx)); return c[0];
+}
 // ---------- Istakadaki peri bul ----------
 // Sürüklenen taşın ıstakada (aynı katta, boşluksuz) yan yana duran komşularından o taşı içeren en uzun geçerli peri döndürür.
 function rackPerOf(id, skip){
@@ -1504,11 +1514,19 @@ function startDrag(e,id,src,isStaged){
       const gi=+t.dataset.sg; const add=group.filter(x=>x!=null);
       flyTo(t.getBoundingClientRect(),()=>{ staged=staged.map((x,j)=>j===gi?x:x.filter(id=>!add.includes(id))); staged[gi]=[...new Set(staged[gi].concat(add))]; staged=staged.filter(x=>x.length); selected.clear(); sfx('drop'); render(); });
     } else if(t&&t.classList.contains('meld')){
+      const tm=(V.melds||[])[+t.dataset.k];
+      if(tm&&tm.kind==='pair'&&group.length===1){ const tw=twinOf(id); if(tw!=null) group.push(tw); }
       if(!me.opened){ setMsg('İşlemek için önce elini açmalısın ('+(V.rules||CLASSIC_RULES).openMin+' puan ya da '+(V.rules||CLASSIC_RULES).pairs+' çift).'); sfx('err'); return back(); }
       if(!canPlay){ setMsg('Şu an işleyemezsin: sıra sende değil ya da önce taş çekmelisin.'); sfx('err'); return back(); }
       flyTo(t.getBoundingClientRect(),()=>{ send({t:'add',meld:+t.dataset.k,ids:group}); selected.clear(); render(); });
     } else if(t&&t.classList.contains('mzone')){
-      if(!t.classList.contains('mine')){ setMsg('Yeni peri sadece kendi önüne açabilirsin. Başkasının perine işlemek için taşı doğrudan o pere bırak.'); sfx('err'); return back(); }
+      if(!t.classList.contains('mine')){
+        const ow=+t.dataset.owner, pk=(V.melds||[]).findIndex(m=>m.owner===ow&&m.kind==='pair');
+        if(pk>=0){ let g=group.slice(); if(g.length===1){ const tw=twinOf(id); if(tw!=null) g.push(tw); }
+          if(!me.opened){ setMsg('İşlemek için önce elini açmalısın.'); sfx('err'); return back(); }
+          if(!canPlay){ setMsg('Şu an işleyemezsin: sıra sende değil ya da önce taş çekmelisin.'); sfx('err'); return back(); }
+          return flyTo(t.getBoundingClientRect(),()=>{ send({t:'add',meld:pk,ids:g}); selected.clear(); render(); }); }
+        setMsg('Yeni peri sadece kendi önüne açabilirsin. Başkasının perine işlemek için taşı doğrudan o pere bırak.'); sfx('err'); return back(); }
       // seçim yoksa: ıstakada bu taşla yan yana duran geçerli per varsa perin tamamı birlikte gelsin
       let grp=group, extra=[];
       if(!selected.size){ const pr=rackPerOf(id, me.opened?null:new Set(staged.flat())); if(pr){ grp=pr; extra=pr.filter(x=>x!==id); } }
