@@ -200,8 +200,8 @@ button.mini{padding:3px 8px;font-size:12px;margin-top:4px}
 .mzone.over{background:rgba(231,195,90,.16)}
 .mzone .hint{opacity:.45;font-size:12px;margin:auto}
 .mzone .meld{padding:2px 3px}
-.mzone .meld .tile{--tw:clamp(18px,min(1.55vw,3.3vh),28px)}
-.seat.bottom .mzone .meld .tile{--tw:clamp(20px,min(1.8vw,3.8vh),32px)}
+.mzone .meld .tile{--tw:var(--mz,clamp(18px,min(1.55vw,3.3vh),28px))}
+.seat.bottom .mzone .meld .tile{--tw:var(--mz,clamp(20px,min(1.8vw,3.8vh),32px))}
 .pen{color:#ff9c9c;font-weight:800;font-size:12px}
 
 /* rakip ıstakaları: karşıdaki arkadan, yandakiler profilden */
@@ -228,7 +228,13 @@ button.mini{padding:3px 8px;font-size:12px;margin-top:4px}
 .srow .mzone{flex:1}
 
 /* ---- masa v3 ---- */
-.table{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)!important;padding:6px!important}
+.table{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)!important;padding:6px!important;
+  grid-template-areas:"top top top" "left mid right" "left me right"!important}
+/* karşıdaki oyuncu masanın tüm genişliğini kullanır: perleri kaydırmadan görünsün */
+.seat.top{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto minmax(0,1fr);align-items:center;column-gap:10px}
+.seat.top>.shead{grid-column:1;grid-row:1;justify-self:start}
+.seat.top>.rk{grid-column:2;grid-row:1;justify-self:center}
+.seat.top>.mzone{grid-column:1/-1;grid-row:2;align-self:stretch;min-height:0}
 .seat.left,.seat.right{padding:0}
 .srow{height:100%}
 .srow.R{flex-direction:row-reverse}
@@ -312,8 +318,8 @@ body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
   .mzone .hint{font-size:10px}
   .seat{overflow:hidden}
   .seat:not(.bottom) .mzone .hint{display:none}
-  .mzone .meld .tile{--tw:clamp(14px,min(1.6vw,3.6vh),24px)}
-  .seat.bottom .mzone .meld .tile{--tw:clamp(15px,min(1.8vw,4vh),26px)}
+  .mzone .meld .tile{--tw:var(--mz,clamp(14px,min(1.6vw,3.6vh),24px))}
+  .seat.bottom .mzone .meld .tile{--tw:var(--mz,clamp(15px,min(1.8vw,4vh),26px))}
   .meld .own{display:none}
   .rk.h .sl{width:8px;height:5px}.rk.h .plank{height:12px;min-width:70px}
   .rk.v .sl{width:5px;height:8px}.rk.v .plank{width:11px}
@@ -468,6 +474,13 @@ html,body{height:100%;overflow:hidden}
 .actions .msgwrap{flex:0 1 460px}
 .actions .msg{font-size:13px;padding:5px 10px}
 @media (max-width:1100px), (max-height:620px){ .sortbox{gap:4px}.sortbox button{padding:4px 7px!important;font-size:11px!important} .actions .msgwrap{flex:0 1 300px} }
+@media (max-width:1100px), (max-height:620px){
+  .table{grid-template-rows:minmax(0,1.3fr) auto minmax(0,1fr)!important}
+  .tcenter{grid-template-columns:auto auto auto auto!important;grid-template-rows:auto!important;grid-template-areas:"tl bl mid tr"!important;justify-content:center;padding:2px 8px!important;gap:2px 14px!important}
+  .tcenter .plab{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .seat.top{row-gap:2px}.seat.top>.shead{padding:1px 6px;flex-wrap:nowrap}.seat.top .rk.h .plank{height:10px}
+  .shead .kick{padding:1px 6px!important;font-size:10px!important;min-height:0!important}
+}
 </style>
 </head>
 <body>
@@ -1363,7 +1376,7 @@ function render(){
   h+='</div>';
   $('scores').innerHTML=h;
   $('log').innerHTML=V.log.map(esc).join('<br>');
-  renderChat(); renderOverlay(); animDiff(); soundDiff(); renderHandPts(); renderSortBox(); fitRack(); syncTimer();
+  renderChat(); renderOverlay(); animDiff(); soundDiff(); renderHandPts(); renderSortBox(); fitRack(); fitZones(); syncTimer();
   $('roundInfo').textContent=V.status==='lobby'?'':'El '+V.round+(V.seriesLen?' / '+V.seriesLen:'');
 }
 function setMsgIfEmpty(t){ $('msg').textContent=t; }
@@ -1450,7 +1463,16 @@ function fitRack(){
   const tw=parseFloat(getComputedStyle(rk).getPropertyValue('--tw'))||34;
   rk.style.setProperty('--tw',Math.max(16,tw-Math.ceil(over/18)-1)+'px');
 }
-window.addEventListener('resize',()=>{ try{ fitRack(); }catch(e){} });
+// Açılmış perler kaydırmadan görünsün: sığmayan alanda taşları küçült
+function fitZones(){
+  document.querySelectorAll('.mzone').forEach(z=>{
+    z.style.removeProperty('--mz'); if(!z.querySelector('.meld')) return;
+    const t=z.querySelector('.meld .tile'); if(!t) return;
+    let tw=parseFloat(getComputedStyle(t).getPropertyValue('--tw'))||24, n=0;
+    while(z.scrollHeight>z.clientHeight+1 && tw>11 && n++<30){ tw-=1; z.style.setProperty('--mz',tw+'px'); }
+  });
+}
+window.addEventListener('resize',()=>{ try{ fitRack(); fitZones(); }catch(e){} });
 // ---------- Seri diz / Çift diz (oda ayarıyla açılır) ----------
 function renderSortBox(){
   const sb=$('sortBox'); sb.innerHTML='';
