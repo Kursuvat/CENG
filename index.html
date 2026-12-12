@@ -1272,7 +1272,7 @@ function render(){
       sw.onclick=()=>send({t:'swap',a:k}); h.appendChild(sw); }
     seat.appendChild(h);
     let rk=null; const side=seatOf[k]==='seatLeft'?'L':seatOf[k]==='seatRight'?'R':'T';
-    if(k!==mi0 && V.status!=='lobby'){ // gerçek masa gibi: karşıdakini arkadan, yandakileri profilden görürüz
+    if(false){ // rakip ıstakaları gösterilmiyor (per alanlarına yer kalsın) — eski: gerçek masa gibi: karşıdakini arkadan, yandakileri profilden görürüz
       rk=document.createElement('div'); rk.className='rk '+(side==='T'?'h':'v '+side);
       const tops=document.createElement('div'); tops.className='tops';
       for(let i=0;i<p.count;i++){ const t=document.createElement('span'); t.className='sl'; tops.appendChild(t); }
