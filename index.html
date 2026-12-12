@@ -1485,6 +1485,9 @@ function rackPerOf(id, skip){
     const w=slots.slice(i,j+1); if(w.length<3) continue;
     if(checkMeld(w,V.okey) && (!best||w.length>best.length)) best=w;
   }
+  if(!best){ // per yoksa: yanındaki ikiz taşla çift olarak götür
+    for(const k of [idx+1,idx-1]) if(okSlot(k) && isPair([id,slots[k]],V.okey)){ best=k>idx?[id,slots[k]]:[slots[k],id]; break; }
+  }
   return best;
 }
 // ---------- Akıcı sürükleme ----------
