@@ -23,7 +23,7 @@ Tarayıcıda çalışan, sadece davet koduyla girilebilen çok oyunculu 101 Okey
 ## Oda kuralları ve sıra süresi
 
 Oda kurucu lobide **⚙ Oda kuralları** ile kural setini seçer:
-- **Klasik 101:** 30 saniye sıra süresi, 101 puan ya da 5 çiftle açma, okey ve işlek taş atana +101 ceza, yandan alınan taşı o elde kullanma zorunluluğu.
+- **Klasik 101:** 45 saniye sıra süresi, 101 puan ya da 5 çiftle açma, okey ve işlek taş atana +101 ceza, yandan alınan taşı o elde kullanma zorunluluğu.
 - **Kendi kuralım:** sıra süresi (20/30/45/60 sn ya da süresiz), açma puanı (81/101/121/151), çiftle açma (4/5/6 çift) ve cezalar tek tek açılıp kapatılabilir.
 
 Sırası gelen oyuncunun adının yanında dolan bir süre halkası görünür, kendi sıranda ıstakanın üstünde süre çubuğu çıkar. Süre dolarsa oyun oyuncunun yerine taş çekip atar; böylece biri masadan kalkınca oyun kilitlenmez.
@@ -62,7 +62,7 @@ Oyun telefon ve tabletlerde yatay ekranda oynanır. Dik tutulursa "Telefonu yan 
 - Dağıtana 22, diğerlerine 21 taş dağıtılır. Dağıtan taş atarak başlar.
 - Açmak için perlerin toplamı en az **101** olmalı ya da en az **5 çift** gerekir. Per ile çift karıştırılamaz.
 - Per: aynı renkte ardışık en az 3 taş (12-13-1 geçersiz; seri 13'te biter) ya da aynı sayıda farklı renklerden 3–4 taş.
-- Açtığın elde de hemen taş işleyebilirsin. Çiftle açan sadece çift koyabilir. Çiftlere tek taş işlenmez; ama açmış her oyuncu elindeki bir çifti (aynı taştan iki tane) çiftle açan oyuncunun önüne işleyebilir.
+- Açtığın elde de hemen taş işleyebilirsin. Açmış bir oyuncu, masadaki bir perde okeyin yerine geçtiği gerçek taşı koyup okeyi alabilir. Çiftle açan sadece çift koyabilir. Çiftlere tek taş işlenmez; ama açmış her oyuncu elindeki bir çifti (aynı taştan iki tane) çiftle açan oyuncunun önüne işleyebilir.
 - Yandan alınan taş o elde açarak ya da işleyerek kullanılmak zorundadır.
 - **Cezalar (+101):** okey atmak; yerdeki bir pere işlenebilecek taşı (işlek taş) atmak. Eli bitiren son atış hariç.
 - **Yandan açma cezası:** bir oyuncu yandan aldığı taşı kullanarak açarsa, o taşı atan oyuncuya taş değerinin 20 katı ceza yazılır.

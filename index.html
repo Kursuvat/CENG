@@ -609,7 +609,7 @@ function randCode(){ const ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(
 // ---------- Bağlantı + F5 sonrası geri dönme ----------
 let myTok=''; try{ myTok=localStorage.getItem('okeyTok')||''; if(!myTok){ myTok=Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem('okeyTok',myTok); } }catch(e){ myTok=Math.random().toString(36).slice(2); }
 const LS={ get(k){ try{ return JSON.parse(localStorage.getItem(k)||'null'); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }, del(k){ try{ localStorage.removeItem(k); }catch(e){} } };
-const CLASSIC_RULES={preset:'classic',turn:30,openMin:101,pairs:5,okeyPen:true,islekPen:true,sideMust:true,sidePen:true};
+const CLASSIC_RULES={preset:'classic',turn:45,openMin:101,pairs:5,okeyPen:true,islekPen:true,sideMust:true,sidePen:true};
 function RU(){ return (S&&S.rules)||CLASSIC_RULES; }
 function rulesSummary(r){ r=r||CLASSIC_RULES; if(r.preset==='classic') return 'Klasik 101 · '+(r.turn?r.turn+' sn sıra':'süresiz');
   return 'Kendi kuralı · açma '+r.openMin+' · '+r.pairs+' çift · '+(r.turn?r.turn+' sn':'süresiz')+(r.okeyPen?'':' · okey cezası yok')+(r.islekPen?'':' · işlek cezası yok')+(r.sideMust?'':' · yandan alma serbest')+(r.sidePen===false?' · yandan açma cezası yok':''); }
@@ -798,7 +798,7 @@ function hostHandle(i,msg){
   if(msg.t==='rules'){
     if(p.pid!=='host'||S.status!=='lobby') return;
     const q=msg.rules||{}; const pick=(v,arr,d)=>arr.includes(v)?v:d;
-    S.rules = q.preset==='classic' ? Object.assign({},CLASSIC_RULES) : {preset:'custom', turn:pick(+q.turn,[0,20,30,45,60],30), openMin:pick(+q.openMin,[81,101,121,151],101),
+    S.rules = q.preset==='classic' ? Object.assign({},CLASSIC_RULES) : {preset:'custom', turn:pick(+q.turn,[0,20,30,45,60],45), openMin:pick(+q.openMin,[81,101,121,151],101),
       pairs:pick(+q.pairs,[4,5,6],5), okeyPen:!!q.okeyPen, islekPen:!!q.islekPen, sideMust:!!q.sideMust, sidePen:!!q.sidePen};
     addLog('Oda kuralları: '+rulesSummary(S.rules)); return hostBroadcast();
   }
@@ -902,6 +902,20 @@ function hostHandle(i,msg){
     const r=checkMeld(m.ids.concat(ids),ok); if(!r) return fail(i,'Bu taş(lar) bu pere uymuyor.');
     m.ids=m.ids.concat(ids); m.kind=r.kind; remove(ids);
     addLog(p.name+' '+ids.length+' taş işledi.');
+  }
+  else if(msg.t==='okeyal'){
+    if(S.phase!=='play') return fail(i,'Önce taş çek.');
+    if(!p.opened) return fail(i,'Perdeki okeyi almak için önce açman gerekiyor.');
+    const m=S.melds[msg.meld], id=msg.id;
+    if(!m||!p.hand.includes(id)||isJ(id,ok)) return fail(i,'Geçersiz hamle.');
+    const js=m.ids.filter(x=>isJ(x,ok)); if(!js.length) return fail(i,'Bu perde okey yok.');
+    let done=false;
+    for(const j of js){ const nw=m.ids.map(x=>x===j?id:x);
+      const valid=m.kind==='pair'?isPair(nw,ok):!!checkMeld(nw,ok);
+      if(valid){ m.ids=nw; if(m.kind!=='pair') m.kind=checkMeld(nw,ok).kind; remove([id]); p.hand.push(j); done=true; break; } }
+    if(!done) return fail(i,'Bu taş okeyin yerine geçmiyor.');
+    addLog('🃏 '+p.name+', '+S.players[m.owner].name+' perindeki okeyi aldı.');
+    if(m.owner!==i) botEvent('okeyalindi',m.owner);
   }
   else if(msg.t==='discard'){
     if(S.phase!=='play') return fail(i,'Önce taş çekmelisin.');
@@ -1049,7 +1063,7 @@ const BOT_CHARS=[
    oIslek:['Gençler dikkatli olun, ceza tatlı değil.'], laf:['Arabayı yıkatmam lazım, hızlı oynayalım.','Taşlar bugün dost değil.'] }}
 ];
 // eksik replik türleri için ortak sözler
-const GENERIC_LINES={ okey:['Okeyi mi attım ben? Eyvah…'], aldi:['Bu taş bana lazım.','Ver bakalım şunu.'],
+const GENERIC_LINES={okeyalindi:['Hey! Okeyimi aldın ha?','Vay, okeyi kaptın! Neyse, helal olsun.','Okeyim gitti… Bu el benim değil.'],  okey:['Okeyi mi attım ben? Eyvah…'], aldi:['Bu taş bana lazım.','Ver bakalım şunu.'],
   oActi:['Hayırlı olsun, güzel açtın.','Açtın ama daha işimiz var.'], oBitti:['Tebrikler, bir dahakine ben bitireceğim.','Helal olsun.'] };
 BOT_CHARS.forEach(c=>{ for(const k in GENERIC_LINES) if(!c.lines[k]) c.lines[k]=GENERIC_LINES[k]; });
 const DIFF_TR={easy:'kolay',normal:'normal',hard:'zor'};
@@ -1517,7 +1531,8 @@ function startDrag(e,id,src,isStaged){
       if(tm&&tm.kind==='pair'&&group.length===1){ const tw=twinOf(id); if(tw!=null) group.push(tw); }
       if(!me.opened){ setMsg('İşlemek için önce elini açmalısın ('+(V.rules||CLASSIC_RULES).openMin+' puan ya da '+(V.rules||CLASSIC_RULES).pairs+' çift).'); sfx('err'); return back(); }
       if(!canPlay){ setMsg('Şu an işleyemezsin: sıra sende değil ya da önce taş çekmelisin.'); sfx('err'); return back(); }
-      flyTo(t.getBoundingClientRect(),()=>{ send({t:'add',meld:+t.dataset.k,ids:group}); selected.clear(); render(); });
+      const canSwap=group.length===1&&tm&&!isJ(id,V.okey)&&tm.ids.some(x=>isJ(x,V.okey))&&tm.ids.some(j=>isJ(j,V.okey)&&(()=>{ const nw=tm.ids.map(x=>x===j?id:x); return tm.kind==='pair'?isPair(nw,V.okey):!!checkMeld(nw,V.okey); })());
+      flyTo(t.getBoundingClientRect(),()=>{ send(canSwap?{t:'okeyal',meld:+t.dataset.k,id}:{t:'add',meld:+t.dataset.k,ids:group}); selected.clear(); render(); });
     } else if(t&&t.classList.contains('mzone')){
       if(!t.classList.contains('mine')){
         const ow=+t.dataset.owner, pk=(V.melds||[]).findIndex(m=>m.owner===ow&&m.kind==='pair');
@@ -1559,7 +1574,7 @@ function openRules(){
     '<label>Açma puanı</label>'+opt('openMin',[81,101,121,151],r.openMin,v=>v+' puan')+
     '<label>Çiftle açma</label>'+opt('pairs',[4,5,6],r.pairs,v=>'en az '+v+' çift')+
     chk('okeyPen',r.okeyPen,'Okey atana +101 ceza')+chk('islekPen',r.islekPen,'İşlek taş atana +101 ceza')+chk('sideMust',r.sideMust,'Yandan alınan taş o elde kullanılmak zorunda')+chk('sidePen',r.sidePen!==false,'Yandan alınan taşla açılırsa, taşı atana taş değerinin 20 katı ceza')+
-    '</div><div class="muted rnote">'+(r.preset==='classic'?'Klasik 101: 30 sn sıra, 101 puan ya da 5 çiftle açma, okey ve işlek taş cezası, yandan alınan taşı kullanma zorunluluğu, yandan alınan taşla açılırsa taşı atana 20 katı ceza.':'Kendi kurallarını seç, kaydedince masadaki herkes görür.')+'</div>'+
+    '</div><div class="muted rnote">'+(r.preset==='classic'?'Klasik 101: 45 sn sıra, 101 puan ya da 5 çiftle açma, okey ve işlek taş cezası, yandan alınan taşı kullanma zorunluluğu, yandan alınan taşla açılırsa taşı atana 20 katı ceza.':'Kendi kurallarını seç, kaydedince masadaki herkes görür.')+'</div>'+
     '<div class="ovbtns"><button id="rSave">Kaydet</button><button class="alt" id="rClose">Kapat</button></div></div>';
   box.classList.add('on');
   box.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ r.preset=b.dataset.p; if(r.preset==='classic') Object.assign(r,CLASSIC_RULES); V.rules=r; openRules(); });
