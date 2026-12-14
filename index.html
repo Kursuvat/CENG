@@ -497,13 +497,16 @@ html,body{height:100%;overflow:hidden}
 .tcenter{grid-template-columns:auto auto auto auto!important;grid-template-rows:auto!important;grid-template-areas:"tl bl mid tr"!important;justify-content:center;padding:3px 10px!important;gap:2px 18px!important}
 .tcenter .plab{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:1100px), (max-height:620px){ .tcenter .plab{max-width:76px} #hostCtl button{padding:4px 8px;font-size:12px} #hostCtl .teamin{width:90px} }
-.myside{overflow:hidden}.handpts{overflow-y:auto;justify-content:safe center!important}.myside .pile.br{overflow:hidden}
+.myside{overflow:hidden;flex:1 0 auto!important}.handpts{overflow-y:auto;justify-content:safe center!important}.myside .pile.br{overflow:hidden}
 @media (min-width:1101px) and (min-height:621px){
   .handpts{max-width:300px!important;padding:6px 10px!important;gap:1px!important}
   .myside .pile.br{min-width:84px!important;padding:3px 4px!important}
   .hp-per{padding-bottom:3px!important;margin-bottom:3px!important}
   .hp-why{max-height:none;font-size:11px;line-height:1.25}
 }
+@media (max-width:1400px){ .myside .handpts{max-width:170px!important;min-width:96px!important;padding:5px 8px!important} .myside .pile.br{min-width:70px!important} .sortbox button{padding:6px 8px;font-size:12.5px} .hp-why{font-size:10.5px} }
+.sortbox.inrow{flex-direction:row!important;gap:5px!important;align-items:center;flex:0 0 auto}.sortbox.inrow button{padding:6px 10px!important;font-size:13px!important}
+@media (max-width:1100px), (max-height:620px){ .sortbox.inrow button{padding:4px 7px!important;font-size:11px!important} }
 </style>
 </head>
 <body>
@@ -1488,9 +1491,11 @@ function fitRack(){
   const ms=document.querySelector('.myside'); // sağdaki paneller ıstakayı uzatmasın: ıstaka kendi boyunda kalsın
   if(ms) ms.style.height='0px';
   rk.style.removeProperty('--tw');
-  const over=rr.scrollWidth-rr.clientWidth;
-  if(over>0){ const tw=parseFloat(getComputedStyle(rk).getPropertyValue('--tw'))||34;
-    rk.style.setProperty('--tw',Math.max(16,tw-Math.ceil(over/18)-1)+'px'); }
+  const gap=parseFloat(getComputedStyle(rr).columnGap)||0;
+  // gereken genişlik: ıstakanın içeriği + sağdaki paneller (seri/çift diz dahil); sığmazsa taşları küçült
+  const over=()=>rk.scrollWidth+(ms?ms.scrollWidth+gap:0)-rr.clientWidth+2;
+  if(over()>0){ let t=parseFloat(getComputedStyle(rk.querySelector('.tile')||rk).width)||34;
+    for(let n=0; over()>0 && n<40 && t>14; n++){ t-=1; rk.style.setProperty('--tw',t+'px'); } }
   if(ms) ms.style.height=rk.offsetHeight+'px';
 }
 // Açılmış perler kaydırmadan görünsün: sığmayan alanda taşları küçült
@@ -1502,9 +1507,16 @@ function fitZones(){
     while(z.scrollHeight>z.clientHeight+1 && tw>11 && n++<30){ tw-=1; z.style.setProperty('--mz',tw+'px'); }
   });
 }
-window.addEventListener('resize',()=>{ try{ fitRack(); fitZones(); }catch(e){} });
+window.addEventListener('resize',()=>{ try{ placeSortBox(); fitRack(); fitZones(); }catch(e){} });
 // ---------- Seri diz / Çift diz (oda ayarıyla açılır) ----------
+function placeSortBox(){ // dar ekranda (tablet/telefon) Seri/Çift diz, Aç tuşlarının sırasına geçer; ıstaka küçülmesin
+  const sb=$('sortBox'), ms=document.querySelector('.myside'), mw=document.querySelector('.actions .msgwrap'); if(!sb||!ms||!mw) return;
+  const narrow=window.innerWidth<1400;
+  if(narrow && sb.parentNode!==mw.parentNode){ mw.parentNode.insertBefore(sb,mw); sb.classList.add('inrow'); }
+  else if(!narrow && sb.parentNode!==ms){ ms.appendChild(sb); sb.classList.remove('inrow'); }
+}
 function renderSortBox(){
+  placeSortBox();
   const sb=$('sortBox'); sb.innerHTML='';
   if(!V||!V.autoSort||V.status!=='play'){ sb.style.display='none'; return; }
   sb.style.display='flex';
