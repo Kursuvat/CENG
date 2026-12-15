@@ -1523,10 +1523,7 @@ function renderSortBox(){
   if(!V||!V.autoSort||V.status!=='play'){ sb.style.display='none'; return; }
   sb.style.display='flex';
   const btn=(t,f,dis,alt)=>{ const b=document.createElement('button'); b.textContent=t; b.onclick=f; if(alt) b.className='alt'; sb.appendChild(b); };
-    btn('Seri diz',()=>{ const ok=V.okey, h=handIds(), J=h.filter(id=>isJ(id,ok)), N=h.filter(id=>!isJ(id,ok)); const groups=[];
-      for(let c=0;c<4;c++){ const t=N.filter(id=>effOf(id,ok).c===c).sort((a,b)=>effOf(a,ok).v-effOf(b,ok).v); let cur=[];
-        t.forEach(id=>{ const v=effOf(id,ok).v; if(cur.length&&v-effOf(cur[cur.length-1],ok).v>1){groups.push(cur);cur=[];} cur.push(id); }); if(cur.length) groups.push(cur); }
-      groups.push(J); layoutGroups(groups); sfx('drop'); },false,true);
+    btn('Seri diz',()=>{ layoutGroups(seriGroups()); sfx('drop'); },false,true);
     btn('Çift diz',()=>{ const ok=V.okey, h=handIds(), J=h.filter(id=>isJ(id,ok)), N=h.filter(id=>!isJ(id,ok)); const m=new Map();
       N.forEach(id=>{ const e=effOf(id,ok), k=e.v*10+e.c; (m.get(k)||m.set(k,[]).get(k)).push(id); });
       const keys=[...m.keys()].sort((a,b)=>a-b); layoutGroups([...keys.filter(k=>m.get(k).length>1).map(k=>m.get(k)), keys.filter(k=>m.get(k).length===1).map(k=>m.get(k)[0]), J]); sfx('drop'); },false,true);
@@ -1835,6 +1832,27 @@ function layoutGroups(groups){
   slots=out; render();
 }
 function handIds(){ return slots.filter(x=>x!=null); }
+// Seri diz: önce 3+ seriler (aynı renk ardışık), sonra 3-4 farklı renkte aynı sayı grupları,
+// sonra 2'li ardışık yarım seriler; kalan tek taşlar boşluksuz tek blok, okeyler en sonda.
+function seriGroups(){
+  const ok=V.okey, h=handIds(), J=h.filter(id=>isJ(id,ok)); let rest=h.filter(id=>!isJ(id,ok));
+  const E=id=>effOf(id,ok), take=ids=>{ const st=new Set(ids); rest=rest.filter(x=>!st.has(x)); };
+  const runsOf=minLen=>{ const out=[];
+    for(let c=0;c<4;c++){ // her değerden bir taş: ikizler seriyi bozmasın
+      const byV=new Map(); rest.filter(id=>E(id).c===c).forEach(id=>{ if(!byV.has(E(id).v)) byV.set(E(id).v,id); });
+      let cur=[];
+      for(let v=1;v<=14;v++){ if(byV.has(v)) cur.push(byV.get(v)); else { if(cur.length>=minLen) out.push(cur); cur=[]; } } }
+    return out; };
+  const groups=[];
+  runsOf(3).forEach(r=>{ groups.push(r); take(r); });
+  for(let v=1;v<=13;v++){ const byC=new Map(); rest.filter(id=>E(id).v===v).forEach(id=>{ if(!byC.has(E(id).c)) byC.set(E(id).c,id); });
+    if(byC.size>=3){ const g=[...byC.values()]; groups.push(g); take(g); } }
+  runsOf(2).forEach(r=>{ groups.push(r); take(r); });
+  rest.sort((a,b)=>E(a).c-E(b).c||E(a).v-E(b).v);
+  if(rest.length) groups.push(rest);
+  if(J.length) groups.push(J);
+  return groups;
+}
 
 tryResume();
 </script>
