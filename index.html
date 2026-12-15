@@ -507,6 +507,8 @@ html,body{height:100%;overflow:hidden}
 @media (max-width:1400px){ .myside .handpts{max-width:170px!important;min-width:96px!important;padding:5px 8px!important} .myside .pile.br{min-width:70px!important} .sortbox button{padding:6px 8px;font-size:12.5px} .hp-why{font-size:10.5px} }
 .sortbox.inrow{flex-direction:row!important;gap:5px!important;align-items:center;flex:0 0 auto}.sortbox.inrow button{padding:6px 10px!important;font-size:13px!important}
 @media (max-width:1100px), (max-height:620px){ .sortbox.inrow button{padding:4px 7px!important;font-size:11px!important} }
+@media (max-width:1400px){ .myside .sortbox{gap:5px} .myside .sortbox button{padding:5px 7px!important;font-size:12px!important;line-height:1.15;white-space:normal;width:54px} }
+@media (max-width:1100px), (max-height:620px){ .myside .sortbox button{padding:3px 4px!important;font-size:10.5px!important;width:44px} }
 </style>
 </head>
 <body>
@@ -653,7 +655,7 @@ const CLASSIC_RULES={preset:'classic',turn:45,openMin:101,pairs:5,okeyPen:true,i
 function RU(){ return (S&&S.rules)||CLASSIC_RULES; }
 function rulesSummary(r){ r=r||CLASSIC_RULES; if(r.preset==='classic') return 'Klasik 101 · '+(r.turn?r.turn+' sn sıra':'süresiz');
   return 'Kendi kuralı · açma '+r.openMin+' · '+r.pairs+' çift · '+(r.turn?r.turn+' sn':'süresiz')+(r.okeyPen?'':' · okey cezası yok')+(r.islekPen?'':' · işlek cezası yok')+(r.sideMust?'':' · yandan alma serbest')+(r.sidePen===false?' · yandan açma cezası yok':''); }
-function freshState(){ return {status:'lobby',players:[{pid:'host',name:myName,tok:myTok,hand:[],opened:false,openType:null,discards:[],on:true}],
+function freshState(){ return {status:'lobby',autoSort:true,players:[{pid:'host',name:myName,tok:myTok,hand:[],opened:false,openType:null,discards:[],on:true}],
   scores:[0],log:[],dealer:0,round:0,mode:'solo',teamNames:['Takım A','Takım B'],pen:[0],seriesLen:0,chat:[],rules:Object.assign({},CLASSIC_RULES)}; }
 function saveHost(){ if(leaving||!isHost||!S) return;
   const copy=Object.assign({},S,{players:S.players.map(p=>Object.assign({},p,{bot:null,lines:null,isBot:!!p.bot}))});
@@ -1511,7 +1513,7 @@ window.addEventListener('resize',()=>{ try{ placeSortBox(); fitRack(); fitZones(
 // ---------- Seri diz / Çift diz (oda ayarıyla açılır) ----------
 function placeSortBox(){ // dar ekranda (tablet/telefon) Seri/Çift diz, Aç tuşlarının sırasına geçer; ıstaka küçülmesin
   const sb=$('sortBox'), ms=document.querySelector('.myside'), mw=document.querySelector('.actions .msgwrap'); if(!sb||!ms||!mw) return;
-  const narrow=window.innerWidth<1400;
+  const narrow=false; // istek üzerine: her ekranda Per Toplamı panelinin yanında
   if(narrow && sb.parentNode!==mw.parentNode){ mw.parentNode.insertBefore(sb,mw); sb.classList.add('inrow'); }
   else if(!narrow && sb.parentNode!==ms){ ms.appendChild(sb); sb.classList.remove('inrow'); }
 }
